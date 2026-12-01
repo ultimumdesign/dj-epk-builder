@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DJ EPK Builder</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;900&family=Montserrat:wght@400;700;900&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;900&family=Montserrat:wght@400;700;900&family=Syne:wght@400;700;800&family=Space+Grotesk:wght@400;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-color: #000000;
@@ -104,6 +104,7 @@
         { url: "https://images.unsplash.com/photo-1470229722913-7c092b352a1b?w=800&q=80", caption: "Crowd Control" }
       ],
       theme: "festival-club",
+      fontFamily: "default",
       colors: { bg: "#000000", accent: "#0033ff", secondary: "#4a00e0", text: "#ffffff" },
       sectionTitles: { bio: "Biography", shows: "Selected Performances", music: "Mixes and Media", gallery: "Gallery & Photos" },
       images: {
@@ -135,6 +136,12 @@
       if(epk.theme === 'blood-brutalism') font = 'Bebas Neue';
       if(epk.theme === 'obsidian-tech') font = 'Syne';
       if(epk.theme === 'ethereal-glass' || epk.theme === 'infernal-glass') font = 'Montserrat';
+      
+      // Override if custom font is selected
+      if (epk.fontFamily && epk.fontFamily !== 'default') {
+        font = epk.fontFamily;
+      }
+      
       root.style.setProperty('--theme-font', `"${font}", sans-serif`);
     }
 
@@ -269,6 +276,20 @@
                   <option value="obsidian-tech" ${epk.theme === 'obsidian-tech' ? 'selected' : ''}>Obsidian Tech (Cyber)</option>
                   <option value="ethereal-glass" ${epk.theme === 'ethereal-glass' ? 'selected' : ''}>Ethereal Glass (Soft)</option>
                   <option value="infernal-glass" ${epk.theme === 'infernal-glass' ? 'selected' : ''}>Infernal Glass (Dark)</option>
+                </select>
+              </div>
+
+              <div class="mb-6">
+                <label class="block text-xs font-bold text-gray-400 mb-2">Select Font (Overrides Theme Default)</label>
+                <select class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none" onchange="onInputUpdate('fontFamily', null, this.value)">
+                  <option value="default" ${epk.fontFamily === 'default' ? 'selected' : ''}>Theme Default</option>
+                  <option value="Anton" ${epk.fontFamily === 'Anton' ? 'selected' : ''}>Anton (Heavy/Blocky)</option>
+                  <option value="Bebas Neue" ${epk.fontFamily === 'Bebas Neue' ? 'selected' : ''}>Bebas Neue (Tall/Brutalist)</option>
+                  <option value="Inter" ${epk.fontFamily === 'Inter' ? 'selected' : ''}>Inter (Clean/Modern)</option>
+                  <option value="Montserrat" ${epk.fontFamily === 'Montserrat' ? 'selected' : ''}>Montserrat (Wide/Elegant)</option>
+                  <option value="Syne" ${epk.fontFamily === 'Syne' ? 'selected' : ''}>Syne (Tech/Edgy)</option>
+                  <option value="Space Grotesk" ${epk.fontFamily === 'Space Grotesk' ? 'selected' : ''}>Space Grotesk (Cyber/Code)</option>
+                  <option value="Playfair Display" ${epk.fontFamily === 'Playfair Display' ? 'selected' : ''}>Playfair Display (Serif/Classic)</option>
                 </select>
               </div>
 
@@ -507,7 +528,7 @@
           glassDecor = `<div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>`;
        } else {
           // festival-club
-          containerClass = 'pr-20 md:pr-32 relative';
+          containerClass = 'pr-24 md:pr-40 relative';
           headerClass = 'text-4xl mb-6 border-b-4 pb-2 inline-block tracking-wider';
           itemClass = 'border-b border-gray-700/30 pb-3 mb-4 hover:pl-2 transition-all';
        }
@@ -521,7 +542,7 @@
       let floatingPill = '';
       if (epk.theme === 'festival-club') {
         floatingPill = `
-          <div class="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 bg-black border rounded-full p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20" style="border-color: var(--text-color); color: var(--text-color);">
+          <div class="absolute right-0 md:-right-8 top-1/2 -translate-y-1/2 bg-black border rounded-full p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20" style="border-color: var(--text-color); color: var(--text-color);">
             ${epk.contact.instagram ? `<a href="https://instagram.com/${epk.contact.instagram}" target="_blank" class="hover:scale-125 transition-transform bg-white text-black p-2 rounded-full">${icons.instagram}</a>` : ''}
             ${epk.contact.soundcloud ? `<a href="https://soundcloud.com/${epk.contact.soundcloud}" target="_blank" class="hover:scale-125 transition-transform bg-white text-black p-2 rounded-full">${icons.music}</a>` : ''}
             ${epk.contact.spotify ? `<a href="${epk.contact.spotify}" target="_blank" class="hover:scale-125 transition-transform bg-white text-black p-2 rounded-full">${icons.spotify}</a>` : ''}
