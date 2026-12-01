@@ -507,7 +507,7 @@
           glassDecor = `<div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>`;
        } else {
           // festival-club
-          containerClass = 'md:pr-8 relative';
+          containerClass = 'pr-20 md:pr-32 relative';
           headerClass = 'text-4xl mb-6 border-b-4 pb-2 inline-block tracking-wider';
           itemClass = 'border-b border-gray-700/30 pb-3 mb-4 hover:pl-2 transition-all';
        }
@@ -521,7 +521,7 @@
       let floatingPill = '';
       if (epk.theme === 'festival-club') {
         floatingPill = `
-          <div class="absolute right-0 top-1/2 -translate-y-1/2 bg-black border rounded-full p-4 flex flex-col gap-6 shadow-2xl z-20" style="border-color: var(--text-color); color: var(--text-color);">
+          <div class="absolute right-0 md:right-4 top-1/2 -translate-y-1/2 bg-black border rounded-full p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20" style="border-color: var(--text-color); color: var(--text-color);">
             ${epk.contact.instagram ? `<a href="https://instagram.com/${epk.contact.instagram}" target="_blank" class="hover:scale-125 transition-transform bg-white text-black p-2 rounded-full">${icons.instagram}</a>` : ''}
             ${epk.contact.soundcloud ? `<a href="https://soundcloud.com/${epk.contact.soundcloud}" target="_blank" class="hover:scale-125 transition-transform bg-white text-black p-2 rounded-full">${icons.music}</a>` : ''}
             ${epk.contact.spotify ? `<a href="${epk.contact.spotify}" target="_blank" class="hover:scale-125 transition-transform bg-white text-black p-2 rounded-full">${icons.spotify}</a>` : ''}
