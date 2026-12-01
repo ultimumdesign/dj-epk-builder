@@ -34,7 +34,8 @@
         overflow: visible !important; 
         position: static !important;
       }
-      .page-break { page-break-inside: avoid; margin-bottom: 2rem; }
+      .page-break { break-inside: auto; margin-bottom: 2rem; }
+      section { break-inside: auto !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
 
@@ -374,12 +375,10 @@
           <div class="w-full max-w-6xl mx-auto h-[500px] flex gap-4 relative z-10 mb-8 mt-12 justify-center page-break">
              <div class="w-[45%] h-[90%] border-8 border-current brutalist-shadow bg-black relative" style="border-color: var(--text-color);">
                 <img src="${epk.images.hero1}" class="w-full h-full object-cover grayscale brightness-75 contrast-125" onerror="this.style.display='none'"/>
-                <div class="absolute top-4 left-4 bg-white text-black font-black text-2xl px-2 py-1 uppercase">ASSET 01</div>
              </div>
              <div class="w-[50%] h-[100%] border-8 border-current brutalist-shadow bg-black relative mt-12" style="border-color: var(--accent-color);">
                 <img src="${epk.images.hero2}" class="w-full h-full object-cover grayscale brightness-75 contrast-150" onerror="this.style.display='none'"/>
                 <div class="absolute inset-0 mix-blend-multiply opacity-80" style="background-color: var(--accent-color);"></div>
-                <div class="absolute bottom-4 right-4 bg-black text-white border-2 border-white font-black text-xl px-2 py-1 uppercase">ASSET 02</div>
              </div>
           </div>
         `;
@@ -451,9 +450,9 @@
         `;
       }
 
-      let footerBrutalismHtml = '';
+      let footerHtml = '';
       if (epk.theme === 'blood-brutalism') {
-        footerBrutalismHtml = `
+        footerHtml = `
           <div class="w-full border-4 border-current p-8 brutalist-shadow bg-black/50 text-center space-y-6 mt-12 page-break relative z-30">
              <h2 class="theme-font text-5xl font-black uppercase">Contact / Booking</h2>
              <div class="flex gap-6 justify-center flex-wrap">
@@ -462,6 +461,17 @@
              </div>
              <div class="text-3xl font-bold font-sans mt-4">
                ${epk.contact.email} <span class="opacity-50 mx-4">|</span> ${epk.contact.location}
+             </div>
+          </div>
+        `;
+      } else if (epk.theme === 'festival-club') {
+        footerHtml = `
+          <div class="w-full mt-12 p-12 text-center relative overflow-hidden shadow-2xl page-break z-30" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
+             <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 4px, transparent 4px); background-size: 20px 20px;"></div>
+             <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-8 tracking-wide" style="color: var(--text-color);">Booking & Contact</h2>
+             <div class="flex flex-col md:flex-row gap-6 justify-center relative z-10 font-sans font-bold text-xl">
+               <div class="bg-black text-white px-8 py-4 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><span style="color: var(--accent-color);">${icons.mail}</span> ${epk.contact.email}</div>
+               <div class="bg-black text-white px-8 py-4 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><span style="color: var(--accent-color);">${icons.web}</span> ${epk.contact.location}</div>
              </div>
           </div>
         `;
@@ -484,7 +494,7 @@
             ${sectionsHtml}
           </div>
           ${rightColHtml}
-          ${footerBrutalismHtml}
+          ${footerHtml}
         </div>
         <div class="h-32"></div>
       `;
