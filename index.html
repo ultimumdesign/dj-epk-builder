@@ -185,9 +185,18 @@
       const value = nestedKey ? epk[key][nestedKey] : epk[key];
       const onChange = `onInputUpdate('${key}', ${nestedKey ? `'${nestedKey}'` : 'null'}, this.value)`;
       
-      let inputHtml = type === 'textarea' 
-        ? `<textarea class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none min-h-[100px]" oninput="${onChange}">${value}</textarea>`
-        : `<input type="${type}" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none" value="${value}" oninput="${onChange}">`;
+      let inputHtml = '';
+      if (type === 'textarea') {
+        inputHtml = `<textarea class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none min-h-[100px]" oninput="${onChange}">${value}</textarea>`;
+      } else if (type === 'color') {
+        inputHtml = `
+          <div class="flex items-center gap-2">
+            <input type="color" class="w-10 h-10 rounded cursor-pointer bg-black border border-gray-700 p-0.5 shrink-0" value="${value}" oninput="${onChange}">
+            <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-mono text-sm uppercase focus:border-blue-500 focus:outline-none" value="${value}" oninput="${onChange}" placeholder="#FFFFFF">
+          </div>`;
+      } else {
+        inputHtml = `<input type="${type}" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none" value="${value}" oninput="${onChange}">`;
+      }
 
       return `
         <div class="mb-4">
@@ -520,17 +529,22 @@
 
       // Auto-Scale DJ Name to fit purely on one line without breaking layout
       setTimeout(() => {
-        const h1 = document.getElementById('dj-name-display');
-        if (h1) {
-          let fontSize = window.innerWidth < 768 ? 60 : 150; // starting size
-          h1.style.fontSize = fontSize + 'px';
-          while (h1.scrollWidth > h1.clientWidth && fontSize > 20) {
-            fontSize -= 2;
-            h1.style.fontSize = fontSize + 'px';
-          }
-        }
+        if (window.scaleDJName) window.scaleDJName();
       }, 10);
     }
+
+    // Extracted globally so it can be called during PDF generation
+    window.scaleDJName = function() {
+      const h1 = document.getElementById('dj-name-display');
+      if (h1) {
+        h1.style.fontSize = '150px'; // Reset to max before recalculating
+        let fontSize = 150;
+        while (h1.scrollWidth > h1.clientWidth && fontSize > 20) {
+          fontSize -= 2;
+          h1.style.fontSize = fontSize + 'px';
+        }
+      }
+    };
 
     // Helper to get dynamically generated class strings per theme for standard components
     function getThemeStyling() {
@@ -711,7 +725,7 @@
       if (epk.theme === 'blood-brutalism') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full border-4 border-current p-8 brutalist-shadow bg-black/50 text-center space-y-6">
+            <div class="w-full border-4 border-current p-6 md:p-8 brutalist-shadow bg-black/50 text-center space-y-4">
                <h2 class="theme-font text-5xl font-black uppercase">${epk.sectionTitles.socials}</h2>
                <div class="flex gap-6 justify-center flex-wrap">
                  ${epk.socialLinks ? epk.socialLinks.map(link => `
@@ -729,12 +743,12 @@
       } else if (epk.theme === 'festival-club') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full p-12 text-center relative overflow-hidden shadow-2xl" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
+            <div class="w-full p-6 md:p-8 text-center relative overflow-hidden shadow-2xl" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
                <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 4px, transparent 4px); background-size: 20px 20px;"></div>
-               <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-8 tracking-wide" style="color: var(--text-color);">${epk.sectionTitles.socials}</h2>
-               <div class="flex flex-col md:flex-row gap-6 justify-center relative z-10 font-sans font-bold text-xl">
-                 <div class="bg-black text-white px-8 py-4 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><span style="color: var(--accent-color);">${icons.mail}</span> ${epk.contact.email}</div>
-                 <div class="bg-black text-white px-8 py-4 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><span style="color: var(--accent-color);">${icons.web}</span> ${epk.contact.location}</div>
+               <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-5 tracking-wide" style="color: var(--text-color);">${epk.sectionTitles.socials}</h2>
+               <div class="flex flex-col md:flex-row gap-4 justify-center relative z-10 font-sans font-bold text-xl">
+                 <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.mail}</div> <span>${epk.contact.email}</span></div>
+                 <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.web}</div> <span>${epk.contact.location}</span></div>
                </div>
             </div>
           </section>
@@ -742,14 +756,14 @@
       } else if (epk.theme === 'obsidian-tech') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full border border-gray-800 bg-[#050505] p-8 md:p-12 text-center space-y-8 shadow-[0_0_20px_rgba(0,0,0,0.8)]" style="color: var(--accent-color)">
+            <div class="w-full border border-gray-800 bg-[#050505] p-6 md:p-8 text-center space-y-5 shadow-[0_0_20px_rgba(0,0,0,0.8)]" style="color: var(--accent-color)">
                <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-current"></div>
                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-current"></div>
                <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-gray-800"></div>
                <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-gray-800"></div>
                
                <h2 class="theme-font text-3xl font-mono tracking-widest uppercase">[ ${epk.sectionTitles.socials} ]</h2>
-               <div class="flex gap-8 justify-center flex-wrap">
+               <div class="flex gap-6 justify-center flex-wrap">
                  ${epk.socialLinks ? epk.socialLinks.map(link => `
                    <a href="${getSocialUrl(link)}" target="_blank" class="flex flex-col items-center gap-2 hover:text-white transition-colors">
                      ${getSocialIcon(link.platform)} 
@@ -757,9 +771,9 @@
                    </a>
                  `).join('') : ''}
                </div>
-               <div class="text-lg md:text-xl font-mono border-t border-gray-800 pt-8 mt-4 flex flex-col md:flex-row justify-center gap-4 md:gap-12">
-                 <span class="flex items-center gap-3 justify-center">${icons.mail} ${epk.contact.email}</span>
-                 <span class="flex items-center gap-3 justify-center">${icons.web} ${epk.contact.location}</span>
+               <div class="text-lg md:text-xl font-mono border-t border-gray-800 pt-6 mt-2 flex flex-col md:flex-row justify-center gap-4 md:gap-12">
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.mail}</div> <span>${epk.contact.email}</span></div>
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.web}</div> <span>${epk.contact.location}</span></div>
                </div>
             </div>
           </section>
@@ -767,10 +781,10 @@
       } else {
         return `
           <section class="page-break relative z-30">
-            <div class="bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-8 md:p-12 shadow-2xl relative overflow-hidden text-center" style="color: var(--text-color)">
+            <div class="bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden text-center" style="color: var(--text-color)">
                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>
-               <h2 class="theme-font text-4xl mb-8 opacity-90 tracking-wide uppercase">${epk.sectionTitles.socials}</h2>
-               <div class="flex gap-6 justify-center flex-wrap mb-8">
+               <h2 class="theme-font text-4xl mb-6 opacity-90 tracking-wide uppercase">${epk.sectionTitles.socials}</h2>
+               <div class="flex gap-6 justify-center flex-wrap mb-6">
                  ${epk.socialLinks ? epk.socialLinks.map(link => `
                     <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform flex flex-col items-center gap-2">
                       ${getSocialIcon(link.platform)} 
@@ -778,9 +792,9 @@
                     </a>
                  `).join('') : ''}
                </div>
-               <div class="text-lg md:text-xl font-sans font-bold opacity-90 border-t pt-8 mt-4 flex flex-col md:flex-row justify-center gap-8" style="border-color: rgba(255,255,255,0.2)">
-                 <span class="flex items-center gap-3 justify-center">${icons.mail} <span class="break-all">${epk.contact.email}</span></span>
-                 <span class="flex items-center gap-3 justify-center">${icons.web} <span class="break-words">${epk.contact.location}</span></span>
+               <div class="text-lg md:text-xl font-sans font-bold opacity-90 border-t pt-6 mt-2 flex flex-col md:flex-row justify-center gap-8" style="border-color: rgba(255,255,255,0.2)">
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.mail}</div> <span>${epk.contact.email}</span></div>
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.web}</div> <span>${epk.contact.location}</span></div>
                </div>
             </div>
           </section>
@@ -934,20 +948,30 @@
       // Save original classes to restore later
       const origBodyClass = body.className;
       const origPreviewClass = preview.className;
+      const origBodyStyleBg = body.style.backgroundColor;
+      const origBodyStyleColor = body.style.color;
       
       // Temporarily completely destroy the flex/height CSS restrictions 
       // forcing the browser to render the full document flat
-      body.className = 'block h-auto overflow-visible bg-black';
+      body.className = 'block h-auto overflow-visible';
+      
+      // Explicitly inject the colors inline so html2canvas captures them flawlessly
+      body.style.backgroundColor = epk.colors.bg;
+      body.style.color = epk.colors.text;
+
       sidebar.style.display = 'none';
       
       // Force a pristine, consistent desktop width for the PDF snapshot
       // This totally prevents layout distortion when the sidebar is hidden!
-      preview.className = 'block h-auto overflow-visible bg-black';
+      preview.className = 'block h-auto overflow-visible';
       preview.style.width = '1200px';
       preview.style.margin = '0 auto';
       
       // Scroll to top to prevent canvas clipping
       window.scrollTo(0, 0);
+
+      // Force recalculation of the DJ Name font size specifically for the 1200px width
+      if (window.scaleDJName) window.scaleDJName();
 
       // Wait a moment for images and layouts to settle
       await new Promise(r => setTimeout(r, 600));
@@ -980,6 +1004,23 @@
         
         // Add the snapshot to the PDF and trigger download
         pdf.addImage(imgData, 'JPEG', 0, topMargin, pdfWidth, pdfHeight);
+        
+        // Re-apply clickable link hitboxes over the flattened image
+        const links = preview.querySelectorAll('a[href]');
+        const containerRect = preview.getBoundingClientRect();
+        
+        links.forEach(link => {
+          const rect = link.getBoundingClientRect();
+          // Map DOM coordinates exactly to PDF coordinates
+          const x = rect.left - containerRect.left;
+          const y = (rect.top - containerRect.top) + topMargin;
+          
+          // Only add links that are visibly rendered and valid
+          if (rect.width > 0 && rect.height > 0 && link.href) {
+            pdf.link(x, y, rect.width, rect.height, { url: link.href });
+          }
+        });
+
         pdf.save(`${epk.name.replace(/\s+/g, '_')}_EPK.pdf`);
         
       } catch (err) {
@@ -988,6 +1029,9 @@
       } finally {
         // Restore layout bindings exactly as they were
         body.className = origBodyClass;
+        body.style.backgroundColor = origBodyStyleBg;
+        body.style.color = origBodyStyleColor;
+
         sidebar.style.display = 'flex';
         preview.className = origPreviewClass;
         preview.style.width = '';
