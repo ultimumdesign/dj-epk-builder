@@ -596,7 +596,7 @@
           glassDecor = `<div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>`;
        } else {
           // festival-club
-          containerClass = 'pr-24 md:pr-40 relative';
+          containerClass = 'relative w-full';
           headerClass = 'text-4xl mb-6 border-b-4 pb-2 inline-block tracking-wider';
           itemClass = 'border-b border-gray-700/30 pb-3 mb-4 hover:pl-2 transition-all';
        }
@@ -607,22 +607,7 @@
     // Individual Section Renderers
     function renderBio() {
       const ts = getThemeStyling();
-      const safeSocialLinks = epk.socialLinks || [];
       const title = (epk.sectionTitles && epk.sectionTitles.bio) ? epk.sectionTitles.bio : 'Biography';
-
-      let floatingPill = '';
-      if (epk.theme === 'festival-club' && safeSocialLinks.length > 0) {
-        floatingPill = `
-          <div class="absolute right-0 md:-right-8 top-1/2 -translate-y-1/2 bg-black border rounded-[1.5rem] p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20 prevent-break" style="border-color: var(--text-color); color: var(--text-color);">
-            ${safeSocialLinks.map(link => `
-               <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">
-                 ${getSocialIcon(link.platform)}
-                 ${link.followers ? `<span class="text-[10px] font-black">${link.followers}</span>` : ''}
-               </a>
-            `).join('')}
-          </div>
-        `;
-      }
 
       return `
         <section class="page-break relative">
@@ -635,7 +620,6 @@
               ${epk.bio || ''}
             </p>
           </div>
-          ${floatingPill}
         </section>
       `;
     }
@@ -788,6 +772,13 @@
             <div class="w-full p-6 md:p-8 text-center relative overflow-hidden shadow-2xl prevent-break" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
                <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 3px, transparent 3px); background-size: 20px 20px;"></div>
                <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-5 tracking-wide" style="color: var(--text-color);">${title}</h2>
+               <div class="flex flex-wrap gap-4 justify-center relative z-10 mb-8">
+                 ${safeSocialLinks.map(link => `
+                   <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black px-5 py-2 rounded-xl flex items-center gap-2 font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] border-2 border-black">
+                     ${getSocialIcon(link.platform)} ${link.platform} ${link.followers ? `<span class="opacity-50 ml-1">${link.followers}</span>` : ''}
+                   </a>
+                 `).join('')}
+               </div>
                <div class="flex flex-col md:flex-row gap-4 justify-center relative z-10 font-sans font-bold text-xl">
                  <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.mail}</div> <span>${email}</span></div>
                  <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.web}</div> <span>${location}</span></div>
