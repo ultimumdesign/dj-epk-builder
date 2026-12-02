@@ -34,8 +34,14 @@
         top: 0;
         left: 0;
       }
-      .page-break { break-inside: avoid; page-break-inside: avoid; margin-bottom: 2rem; }
-      section { break-inside: avoid !important; page-break-inside: avoid !important; margin-top: 2.5rem !important; }
+      .page-break { break-inside: avoid; page-break-inside: avoid; }
+      section { 
+        break-inside: avoid !important; 
+        page-break-inside: avoid !important; 
+        margin-top: 0 !important; 
+        padding-top: 2rem !important; 
+        margin-bottom: 1rem !important;
+      }
       .prevent-break { break-inside: avoid; page-break-inside: avoid; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
     }
@@ -539,7 +545,7 @@
             </div>
           </div>
           
-          <div class="max-w-6xl mx-auto px-8 py-8 relative z-10 flex flex-col gap-12 md:gap-16">
+          <div class="max-w-6xl mx-auto px-8 py-8 relative z-10 flex flex-col gap-12 md:gap-16 print:block">
             ${sectionsHtml}
           </div>
           <div class="h-32 print:hidden"></div>
