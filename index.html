@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DJ EPK Builder</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Add html2canvas and jsPDF for direct continuous PDF export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;900&family=Montserrat:wght@400;700;900&family=Syne:wght@400;700;800&family=Space+Grotesk:wght@400;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -22,24 +19,25 @@
     .theme-font { font-family: var(--theme-font); }
     
     .brutalist-shadow { box-shadow: 8px 8px 0px 0px var(--accent-color); }
-    
-    .festival-mask-left { clip-path: polygon(20% 0, 100% 0, 80% 100%, 0% 100%); }
-    .festival-mask-right { clip-path: polygon(20% 0, 100% 0, 80% 100%, 0% 100%); }
 
     /* Print overrides to guarantee full-page renders */
     @media print {
-      body, html { height: auto !important; overflow: visible !important; }
+      @page { size: auto; margin: 0mm; }
+      body, html { width: 100%; height: auto !important; overflow: visible !important; }
       #sidebar { display: none !important; }
       #preview-panel { 
         width: 100vw !important; 
         max-width: 100vw !important;
         height: auto !important; 
         overflow: visible !important; 
-        position: static !important;
+        position: absolute !important;
+        top: 0;
+        left: 0;
       }
-      .page-break { break-inside: auto; margin-bottom: 2rem; }
-      section { break-inside: auto !important; }
-      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .page-break { break-inside: avoid; page-break-inside: avoid; margin-bottom: 2rem; }
+      section { break-inside: avoid !important; page-break-inside: avoid !important; }
+      .prevent-break { break-inside: avoid; page-break-inside: avoid; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
     }
 
     /* Scrollbar hide */
@@ -429,28 +427,33 @@
       
       let bgHtml = '';
       if (epk.theme === 'festival-club') {
+        const dotsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="3" fill="${epk.colors.bg}"/></svg>`;
+        const dotsUrl = `data:image/svg+xml,${encodeURIComponent(dotsSvg)}`;
         bgHtml = `
-          <div class="absolute inset-0 z-0 pointer-events-none fixed flex flex-col">
-            <div class="h-[45vh] w-full" style="background-color: var(--accent-color); background-image: radial-gradient(circle, var(--bg-color) 3px, transparent 3px); background-size: 16px 16px;"></div>
+          <div class="absolute inset-0 z-0 pointer-events-none flex flex-col" style="min-height: 100%;">
+            <div class="h-[500px] w-full" style="background-color: var(--accent-color); background-image: url('${dotsUrl}'); background-size: 16px 16px; background-repeat: repeat;"></div>
             <div class="flex-1 w-full" style="background-color: var(--bg-color);"></div>
           </div>
         `;
       } else if (epk.theme === 'obsidian-tech') {
-        bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none fixed"><div class="w-full h-full opacity-20" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, #000 2px, #000 4px); background-size: 100% 4px;"></div></div>`;
+        const scanlinesSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect x="0" y="2" width="4" height="2" fill="#000"/></svg>`;
+        const scanlinesUrl = `data:image/svg+xml,${encodeURIComponent(scanlinesSvg)}`;
+        bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none"><div class="w-full h-full opacity-20" style="background-image: url('${scanlinesUrl}'); background-size: 4px 4px; background-repeat: repeat;"></div></div>`;
       } else if (epk.theme === 'ethereal-glass' || epk.theme === 'infernal-glass') {
-        bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none fixed overflow-hidden"><div class="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full blur-[120px] opacity-40" style="background: var(--accent-color)"></div><div class="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] rounded-full blur-[150px] opacity-30" style="background: var(--secondary-color)"></div></div>`;
+        bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none overflow-hidden"><div class="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] rounded-full blur-[120px] opacity-40" style="background: var(--accent-color)"></div><div class="absolute bottom-[-10%] right-[-10%] w-[1000px] h-[1000px] rounded-full blur-[150px] opacity-30" style="background: var(--secondary-color)"></div></div>`;
       }
 
       let heroHtml = '';
       if (epk.theme === 'festival-club') {
         heroHtml = `
-          <div class="w-full max-w-6xl mx-auto h-[450px] flex gap-2 relative z-10 mb-8 mt-12 justify-center">
-             <div class="w-[50%] h-full festival-mask-left relative border-[8px] bg-black shadow-2xl" style="border-color: var(--text-color);">
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover" onerror="this.style.display='none'"/>
+          <div class="w-full max-w-6xl mx-auto h-[450px] flex gap-4 relative z-10 mb-8 mt-12 justify-center px-12 page-break">
+             <div class="w-[50%] h-full relative border-[8px] shadow-2xl bg-black overflow-hidden" style="border-color: ${epk.colors.text}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${epk.images.hero1}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
              </div>
-             <div class="w-[45%] h-full festival-mask-right relative border-[8px] bg-black -ml-12 shadow-2xl" style="border-color: var(--text-color);">
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover" onerror="this.style.display='none'"/>
-                <div class="absolute inset-0 mix-blend-overlay opacity-50" style="background-color: var(--secondary-color);"></div>
+             
+             <div class="w-[50%] h-full relative border-[8px] shadow-2xl bg-black overflow-hidden -ml-8" style="border-color: ${epk.colors.text}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${epk.images.hero2}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
+                <div class="absolute inset-0 mix-blend-overlay opacity-50 pointer-events-none scale-110" style="background-color: ${epk.colors.secondary};"></div>
              </div>
           </div>
         `;
@@ -468,19 +471,16 @@
         `;
       } else if (epk.theme === 'obsidian-tech') {
         heroHtml = `
-          <div class="w-full max-w-6xl mx-auto h-[400px] flex gap-2 relative z-10 mb-12 mt-12 justify-center page-break">
-             <div class="w-[50%] h-full festival-mask-left relative border border-gray-800 p-2 bg-[#050505]">
-                <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2" style="border-color: var(--accent-color);"></div>
-                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2" style="border-color: var(--accent-color);"></div>
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover opacity-90" onerror="this.style.display='none'"/>
-                <div class="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 border border-current p-8 rounded-full opacity-30 pointer-events-none" style="color: var(--accent-color);">
+          <div class="w-full max-w-6xl mx-auto h-[400px] flex gap-4 relative z-10 mb-12 mt-12 justify-center px-12 page-break">
+             <div class="w-[50%] h-full relative border-2 shadow-xl bg-[#050505] overflow-hidden" style="border-color: ${epk.colors.accent}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${epk.images.hero1}" class="w-full h-full object-cover opacity-90 absolute inset-0 scale-110" onerror="this.style.display='none'"/>
+                <div class="absolute p-8 rounded-full opacity-30 pointer-events-none z-10 border" style="border-color: ${epk.colors.accent}; color: ${epk.colors.accent}; top: 50%; left: 50%; transform: translate(-50%, -50%);">
                    <div class="w-2 h-2 bg-current rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
                 </div>
              </div>
-             <div class="w-[45%] h-full festival-mask-right relative border border-gray-800 p-2 -ml-12 bg-[#050505]">
-                <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2" style="border-color: var(--secondary-color);"></div>
-                <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2" style="border-color: var(--secondary-color);"></div>
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover opacity-90" onerror="this.style.display='none'"/>
+             
+             <div class="w-[50%] h-full relative border-2 shadow-xl bg-[#050505] overflow-hidden -ml-8" style="border-color: ${epk.colors.secondary}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${epk.images.hero2}" class="w-full h-full object-cover opacity-90 absolute inset-0 scale-110" onerror="this.style.display='none'"/>
              </div>
           </div>
         `;
@@ -510,21 +510,23 @@
       }).join('');
 
       panel.innerHTML = `
-        ${bgHtml}
-        ${heroHtml}
-        <div class="${headerClass}">
-          <h1 id="dj-name-display" class="theme-font font-black leading-none uppercase tracking-tighter w-full overflow-hidden" style="white-space: nowrap;">
-            ${epk.name}
-          </h1>
-          <div class="text-xl font-bold tracking-widest mt-2 px-3 py-1 inline-block ${epk.theme === 'blood-brutalism' ? 'brutalist-shadow border-4 border-current bg-white text-black' : 'rounded'}" style="${epk.theme !== 'blood-brutalism' ? 'background-color: var(--text-color); color: var(--bg-color)' : ''}">
-            ${epk.tagline}
+        <div id="pdf-wrapper" class="w-full relative min-h-full" style="background-color: var(--bg-color);">
+          ${bgHtml}
+          ${heroHtml}
+          <div class="${headerClass}">
+            <h1 id="dj-name-display" class="theme-font font-black uppercase tracking-tighter w-full overflow-visible pb-4" style="white-space: nowrap; line-height: 1.1;">
+              ${epk.name}
+            </h1>
+            <div class="text-xl font-bold tracking-widest mt-2 px-3 py-1 inline-block ${epk.theme === 'blood-brutalism' ? 'brutalist-shadow border-4 border-current bg-white text-black' : 'rounded'}" style="${epk.theme !== 'blood-brutalism' ? 'background-color: var(--text-color); color: var(--bg-color)' : ''}">
+              ${epk.tagline}
+            </div>
           </div>
+          
+          <div class="max-w-6xl mx-auto px-8 py-8 relative z-10 flex flex-col gap-12 md:gap-16">
+            ${sectionsHtml}
+          </div>
+          <div class="h-32"></div>
         </div>
-        
-        <div class="max-w-6xl mx-auto px-8 py-8 relative z-10 flex flex-col gap-12 md:gap-16">
-          ${sectionsHtml}
-        </div>
-        <div class="h-32"></div>
       `;
 
       // Auto-Scale DJ Name to fit purely on one line without breaking layout
@@ -585,7 +587,7 @@
       let floatingPill = '';
       if (epk.theme === 'festival-club' && epk.socialLinks) {
         floatingPill = `
-          <div class="absolute right-0 md:-right-8 top-1/2 -translate-y-1/2 bg-black border rounded-[1.5rem] p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20" style="border-color: var(--text-color); color: var(--text-color);">
+          <div class="absolute right-0 md:-right-8 top-1/2 -translate-y-1/2 bg-black border rounded-[1.5rem] p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20 prevent-break" style="border-color: var(--text-color); color: var(--text-color);">
             ${epk.socialLinks.map(link => `
                <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">
                  ${getSocialIcon(link.platform)}
@@ -598,7 +600,7 @@
 
       return `
         <section class="page-break relative">
-          <div class="${ts.containerClass}" style="${epk.theme !== 'blood-brutalism' ? 'border-color: var(--accent-color)' : 'color: var(--text-color)'}">
+          <div class="${ts.containerClass} prevent-break" style="${epk.theme !== 'blood-brutalism' ? 'border-color: var(--accent-color)' : 'color: var(--text-color)'}">
             ${ts.techCorners} ${ts.glassDecor}
             <h2 class="theme-font font-black uppercase ${ts.headerClass}" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--accent-color)' : 'inherit'}; ${epk.theme === 'festival-club' ? 'border-color: var(--accent-color);' : ''}">
               ${epk.theme === 'obsidian-tech' ? '[ ' + epk.sectionTitles.bio + ' ]' : epk.sectionTitles.bio}
@@ -617,7 +619,7 @@
       const ts = getThemeStyling();
       
       let showsHtml = epk.shows.map(show => `
-        <li class="flex flex-wrap items-center text-lg justify-between ${ts.itemClass}">
+        <li class="flex flex-wrap items-center text-lg justify-between prevent-break ${ts.itemClass}">
           <div class="flex items-center">
             <span class="font-bold mr-3" style="color: ${epk.theme === 'blood-brutalism' ? 'black' : 'var(--accent-color)'}">${epk.theme === 'obsidian-tech' ? '>' : '•'}</span>
             <strong class="mr-2">${show.venue}</strong> <span class="hidden md:inline mr-2 opacity-50">-</span> <span class="${epk.theme === 'blood-brutalism' ? '' : 'opacity-80'}">${show.location}</span>
@@ -628,7 +630,11 @@
 
       let waveDecal = '';
       if (epk.theme === 'festival-club') {
-        waveDecal = `<div class="absolute right-[-10%] bottom-[-50%] w-[60%] h-[200%] opacity-30 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 3px, transparent 3px); background-size: 12px 12px; clip-path: polygon(100% 0%, 100% 100%, 0% 100%, 40% 60%, 20% 40%, 60% 0%);"></div>`;
+        const waveSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="2" fill="${epk.colors.text}"/></svg>`;
+        const waveUrl = `data:image/svg+xml,${encodeURIComponent(waveSvg)}`;
+        waveDecal = `
+          <div class="absolute right-[-10%] top-[20%] w-[60%] h-[100%] opacity-30 pointer-events-none" style="transform: rotate(15deg); background-image: url('${waveUrl}'); background-size: 12px 12px; background-repeat: repeat;"></div>
+        `;
       }
 
       return `
@@ -662,7 +668,7 @@
         else containerStyle = 'border-2 rounded-xl border-current';
 
         return `
-          <a href="${track.url || '#'}" target="_blank" class="group relative overflow-hidden bg-black aspect-square transition-colors block ${containerStyle}">
+          <a href="${track.url || '#'}" target="_blank" class="group relative overflow-hidden bg-black aspect-square transition-colors block prevent-break ${containerStyle}">
             <img src="${track.thumbnail}" alt="${track.title}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" onerror="this.src='https://placehold.co/400x400/111/444?text=Missing+Art'" />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-5">
               <div class="absolute top-3 right-3 opacity-70 group-hover:opacity-100 bg-black/50 p-2 rounded-full backdrop-blur text-white">${iconHtml}</div>
@@ -700,7 +706,7 @@
         else containerStyle = 'rounded-xl';
 
         return `
-        <div class="group relative overflow-hidden bg-black aspect-[4/3] transition-all duration-300 ${containerStyle}">
+        <div class="group relative overflow-hidden bg-black aspect-[4/3] transition-all duration-300 prevent-break ${containerStyle}">
           <img src="${img.url}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/111/444?text=Missing+Image'"/>
           ${img.caption ? `<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent text-white p-4 pt-12 text-sm font-sans font-bold break-words opacity-0 group-hover:opacity-100 transition-opacity ${epk.theme === 'obsidian-tech' ? 'font-mono uppercase' : ''}">${epk.theme === 'obsidian-tech' ? '> ' : ''}${img.caption}</div>` : ''}
         </div>
@@ -725,7 +731,7 @@
       if (epk.theme === 'blood-brutalism') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full border-4 border-current p-6 md:p-8 brutalist-shadow bg-black/50 text-center space-y-4">
+            <div class="w-full border-4 border-current p-6 md:p-8 brutalist-shadow bg-black/50 text-center space-y-4 prevent-break">
                <h2 class="theme-font text-5xl font-black uppercase">${epk.sectionTitles.socials}</h2>
                <div class="flex gap-6 justify-center flex-wrap">
                  ${epk.socialLinks ? epk.socialLinks.map(link => `
@@ -743,8 +749,8 @@
       } else if (epk.theme === 'festival-club') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full p-6 md:p-8 text-center relative overflow-hidden shadow-2xl" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
-               <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 4px, transparent 4px); background-size: 20px 20px;"></div>
+            <div class="w-full p-6 md:p-8 text-center relative overflow-hidden shadow-2xl prevent-break" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
+               <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 3px, transparent 3px); background-size: 20px 20px;"></div>
                <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-5 tracking-wide" style="color: var(--text-color);">${epk.sectionTitles.socials}</h2>
                <div class="flex flex-col md:flex-row gap-4 justify-center relative z-10 font-sans font-bold text-xl">
                  <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.mail}</div> <span>${epk.contact.email}</span></div>
@@ -756,7 +762,7 @@
       } else if (epk.theme === 'obsidian-tech') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full border border-gray-800 bg-[#050505] p-6 md:p-8 text-center space-y-5 shadow-[0_0_20px_rgba(0,0,0,0.8)]" style="color: var(--accent-color)">
+            <div class="w-full border border-gray-800 bg-[#050505] p-6 md:p-8 text-center space-y-5 shadow-[0_0_20px_rgba(0,0,0,0.8)] prevent-break" style="color: var(--accent-color)">
                <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-current"></div>
                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-current"></div>
                <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-gray-800"></div>
@@ -781,7 +787,7 @@
       } else {
         return `
           <section class="page-break relative z-30">
-            <div class="bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden text-center" style="color: var(--text-color)">
+            <div class="bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden text-center prevent-break" style="color: var(--text-color)">
                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>
                <h2 class="theme-font text-4xl mb-6 opacity-90 tracking-wide uppercase">${epk.sectionTitles.socials}</h2>
                <div class="flex gap-6 justify-center flex-wrap mb-6">
@@ -934,112 +940,15 @@
       reader.readAsText(file);
     });
 
-    // --- Direct Continuous PDF Export ---
-    document.getElementById('print-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('print-btn');
-      const originalText = btn.innerText;
-      btn.innerText = 'GENERATING...';
-      btn.disabled = true;
-
-      const body = document.body;
-      const preview = document.getElementById('preview-panel');
-      const sidebar = document.getElementById('sidebar');
-      
-      // Save original classes to restore later
-      const origBodyClass = body.className;
-      const origPreviewClass = preview.className;
-      const origBodyStyleBg = body.style.backgroundColor;
-      const origBodyStyleColor = body.style.color;
-      
-      // Temporarily completely destroy the flex/height CSS restrictions 
-      // forcing the browser to render the full document flat
-      body.className = 'block h-auto overflow-visible';
-      
-      // Explicitly inject the colors inline so html2canvas captures them flawlessly
-      body.style.backgroundColor = epk.colors.bg;
-      body.style.color = epk.colors.text;
-
-      sidebar.style.display = 'none';
-      
-      // Force a pristine, consistent desktop width for the PDF snapshot
-      // This totally prevents layout distortion when the sidebar is hidden!
-      preview.className = 'block h-auto overflow-visible';
-      preview.style.width = '1200px';
-      preview.style.margin = '0 auto';
-      
-      // Scroll to top to prevent canvas clipping
-      window.scrollTo(0, 0);
-
-      // Force recalculation of the DJ Name font size specifically for the 1200px width
+    // --- Direct Native PDF Export ---
+    document.getElementById('print-btn').addEventListener('click', () => {
       if (window.scaleDJName) window.scaleDJName();
-
-      // Wait a moment for images and layouts to settle
-      await new Promise(r => setTimeout(r, 600));
       
-      try {
-        // Take a high-res snapshot of the entire preview panel
-        const canvas = await html2canvas(preview, {
-          scale: 2, // 2x resolution for retina-quality print
-          useCORS: true, // Allow external images (unsplash, etc.)
-          backgroundColor: epk.colors.bg,
-          logging: false
-        });
-
-        const imgData = canvas.toDataURL('image/jpeg', 0.95);
-        
-        // Calculate dimensions to make it ONE continuous page
-        const pdfWidth = canvas.width / 2;
-        const pdfHeight = canvas.height / 2;
-        
-        // Add Top Margin Offset
-        const topMargin = 40;
-        
-        // Initialize jsPDF with custom dynamic page dimensions
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF('p', 'pt', [pdfWidth, pdfHeight + topMargin]);
-        
-        // Ensure background color flows seamlessly into the new top margin
-        pdf.setFillColor(epk.colors.bg);
-        pdf.rect(0, 0, pdfWidth, pdfHeight + topMargin, 'F');
-        
-        // Add the snapshot to the PDF and trigger download
-        pdf.addImage(imgData, 'JPEG', 0, topMargin, pdfWidth, pdfHeight);
-        
-        // Re-apply clickable link hitboxes over the flattened image
-        const links = preview.querySelectorAll('a[href]');
-        const containerRect = preview.getBoundingClientRect();
-        
-        links.forEach(link => {
-          const rect = link.getBoundingClientRect();
-          // Map DOM coordinates exactly to PDF coordinates
-          const x = rect.left - containerRect.left;
-          const y = (rect.top - containerRect.top) + topMargin;
-          
-          // Only add links that are visibly rendered and valid
-          if (rect.width > 0 && rect.height > 0 && link.href) {
-            pdf.link(x, y, rect.width, rect.height, { url: link.href });
-          }
-        });
-
-        pdf.save(`${epk.name.replace(/\s+/g, '_')}_EPK.pdf`);
-        
-      } catch (err) {
-        console.error("PDF generation failed: ", err);
-        alert("Failed to generate PDF. Make sure your image links allow external access (CORS).");
-      } finally {
-        // Restore layout bindings exactly as they were
-        body.className = origBodyClass;
-        body.style.backgroundColor = origBodyStyleBg;
-        body.style.color = origBodyStyleColor;
-
-        sidebar.style.display = 'flex';
-        preview.className = origPreviewClass;
-        preview.style.width = '';
-        preview.style.margin = '';
-        
-        btn.innerText = originalText;
-        btn.disabled = false;
-      }
+      // We rely entirely on the native browser print engine for 100% visual fidelity
+      // This guarantees clip-paths, flex layouts, textures, and gradients are perfectly captured.
+      setTimeout(() => {
+        window.print();
+      }, 150);
     });
 
     // Initialize App
