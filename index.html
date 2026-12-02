@@ -818,9 +818,10 @@
       } else if (epk.theme === 'festival-club') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full mx-auto p-5 print:p-4 text-center relative overflow-hidden shadow-2xl prevent-break" style="background-color: var(--secondary-color); border: 6px solid var(--text-color);">
-               <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 3px, transparent 3px); background-size: 20px 20px;"></div>
-               <h2 class="theme-font text-4xl print:text-3xl font-black uppercase relative z-10 mb-3.5 print:mb-2.5 tracking-wide" style="color: var(--text-color);">${title}</h2>
+            <div class="w-full mx-auto p-5 print:p-4 text-center relative overflow-hidden rounded-xl border-2 prevent-break" style="background-color: var(--bg-color); border-color: var(--secondary-color);">
+               <div class="absolute inset-0 opacity-15 pointer-events-none" style="background: linear-gradient(135deg, var(--secondary-color), transparent 70%);"></div>
+               <div class="absolute right-0 top-0 w-[50%] h-full opacity-20 pointer-events-none" style="clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%); background-image: radial-gradient(var(--text-color) 2px, transparent 2px); background-size: 12px 12px;"></div>
+               <h2 class="theme-font text-3xl print:text-2xl font-black uppercase relative z-10 mb-4 print:mb-2.5 border-b-4 print:border-b-2 pb-1 inline-block tracking-wider" style="color: var(--text-color); border-color: var(--accent-color);">${title}</h2>
                <div class="flex flex-wrap gap-3 print:gap-2.5 justify-center relative z-10 mb-4 print:mb-3">
                  ${safeSocialLinks.map(link => `
                    <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-105 transition-transform bg-white text-black px-4 py-1.5 print:px-3 print:py-1 rounded-xl flex items-center gap-2 text-sm font-black uppercase shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] border-2 border-black">
