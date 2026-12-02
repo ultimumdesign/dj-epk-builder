@@ -96,6 +96,7 @@
 
     // Helper functions for dynamic socials
     function getSocialUrl(link) {
+      if (!link || !link.url) return '#';
       if (link.url.startsWith('http')) return link.url;
       switch(link.platform) {
         case 'instagram': return `https://instagram.com/${link.url}`;
@@ -113,7 +114,7 @@
       return icons[platform] || icons.link;
     }
 
-    // Initial State
+    // Initial State (Ensuring all arrays and objects are initialized)
     let epk = {
       name: "NATASHA XO",
       tagline: "TECH HOUSE / TECHNO / FESTIVAL ENERGY",
@@ -159,10 +160,10 @@
 
     function updateThemeStyles() {
       const root = document.documentElement;
-      root.style.setProperty('--bg-color', epk.colors.bg);
-      root.style.setProperty('--text-color', epk.colors.text);
-      root.style.setProperty('--accent-color', epk.colors.accent);
-      root.style.setProperty('--secondary-color', epk.colors.secondary);
+      root.style.setProperty('--bg-color', epk.colors?.bg || '#000000');
+      root.style.setProperty('--text-color', epk.colors?.text || '#ffffff');
+      root.style.setProperty('--accent-color', epk.colors?.accent || '#0033ff');
+      root.style.setProperty('--secondary-color', epk.colors?.secondary || '#4a00e0');
       
       let font = 'Inter';
       if(epk.theme === 'festival-club') font = 'Anton';
@@ -170,7 +171,6 @@
       if(epk.theme === 'obsidian-tech') font = 'Syne';
       if(epk.theme === 'ethereal-glass' || epk.theme === 'infernal-glass') font = 'Montserrat';
       
-      // Override if custom font is selected
       if (epk.fontFamily && epk.fontFamily !== 'default') {
         font = epk.fontFamily;
       }
@@ -180,20 +180,22 @@
 
     // Input Generator Helper
     function generateInput(label, key, nestedKey = null, type = "text") {
-      const value = nestedKey ? epk[key][nestedKey] : epk[key];
+      const parentObj = epk[key] || {};
+      const value = nestedKey ? parentObj[nestedKey] : epk[key];
+      const safeValue = value || '';
       const onChange = `onInputUpdate('${key}', ${nestedKey ? `'${nestedKey}'` : 'null'}, this.value)`;
       
       let inputHtml = '';
       if (type === 'textarea') {
-        inputHtml = `<textarea class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none min-h-[100px]" oninput="${onChange}">${value}</textarea>`;
+        inputHtml = `<textarea class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none min-h-[100px]" oninput="${onChange}">${safeValue}</textarea>`;
       } else if (type === 'color') {
         inputHtml = `
           <div class="flex items-center gap-2">
-            <input type="color" class="w-10 h-10 rounded cursor-pointer bg-black border border-gray-700 p-0.5 shrink-0" value="${value}" oninput="${onChange}">
-            <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-mono text-sm uppercase focus:border-blue-500 focus:outline-none" value="${value}" oninput="${onChange}" placeholder="#FFFFFF">
+            <input type="color" class="w-10 h-10 rounded cursor-pointer bg-black border border-gray-700 p-0.5 shrink-0" value="${safeValue}" oninput="${onChange}">
+            <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-mono text-sm uppercase focus:border-blue-500 focus:outline-none" value="${safeValue}" oninput="${onChange}" placeholder="#FFFFFF">
           </div>`;
       } else {
-        inputHtml = `<input type="${type}" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none" value="${value}" oninput="${onChange}">`;
+        inputHtml = `<input type="${type}" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans focus:border-blue-500 focus:outline-none" value="${safeValue}" oninput="${onChange}">`;
       }
 
       return `
@@ -204,9 +206,15 @@
       `;
     }
 
-    // Image Input Generator (Supports URL pasting or local file upload to Base64)
+    // Image Input Generator
     function generateImageInput(label, key, nestedKey = null, index = null) {
-      const value = index !== null ? epk[key][index][nestedKey] : (nestedKey ? epk[key][nestedKey] : epk[key]);
+      let value = '';
+      if (index !== null) {
+          value = (epk[key] && epk[key][index]) ? epk[key][index][nestedKey] : '';
+      } else {
+          value = nestedKey ? (epk[key] ? epk[key][nestedKey] : '') : epk[key];
+      }
+      const safeValue = value || '';
       const onChange = index !== null 
         ? `updateArrayItem('${key}', ${index}, '${nestedKey}', this.value)`
         : `onInputUpdate('${key}', ${nestedKey ? `'${nestedKey}'` : 'null'}, this.value)`;
@@ -215,13 +223,13 @@
         <div class="mb-4">
           <label class="block text-xs font-bold text-gray-400 mb-1">${label}</label>
           <div class="flex gap-2">
-            <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${value}" oninput="${onChange}" placeholder="URL or Upload Image ->">
+            <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${safeValue}" oninput="${onChange}" placeholder="URL or Upload Image ->">
             <label class="bg-gray-800 hover:bg-gray-700 text-white p-2 rounded cursor-pointer text-xs font-bold flex items-center">
               UPLOAD
               <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload('${key}', ${nestedKey ? `'${nestedKey}'` : 'null'}, this, ${index !== null ? index : 'null'})">
             </label>
           </div>
-          ${value ? `<img src="${value}" class="h-20 mt-2 rounded object-cover border border-gray-700 w-full max-w-[200px]">` : ''}
+          ${safeValue ? `<img src="${safeValue}" class="h-20 mt-2 rounded object-cover border border-gray-700 w-full max-w-[200px]">` : ''}
         </div>
       `;
     }
@@ -230,6 +238,13 @@
     function renderEditor() {
       const formContainer = document.getElementById('editor-forms');
       let html = '';
+
+      // Fallback arrays to prevent mapping crashes
+      const safeSocialLinks = epk.socialLinks || [];
+      const safeMusic = epk.music || [];
+      const safeShows = epk.shows || [];
+      const safeGallery = epk.gallery || [];
+      const safeLayoutOrder = epk.layoutOrder || ['bio', 'music', 'shows', 'gallery', 'socials'];
 
       if (currentTab === 'content') {
         html += `
@@ -257,7 +272,7 @@
                 <button onclick="addArrayItem('socialLinks', {platform:'instagram', url:'', followers:''})" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-500">+ ADD</button>
               </h2>
               
-              ${epk.socialLinks ? epk.socialLinks.map((s, i) => `
+              ${safeSocialLinks.map((s, i) => `
                 <div class="border border-gray-800 p-3 rounded mb-3 relative">
                   <div class="absolute top-2 right-2 flex items-center gap-1 bg-black pl-2">
                     <button onclick="moveArrayItem('socialLinks', ${i}, -1)" class="text-gray-500 hover:text-white text-xs px-1" title="Move Up">▲</button>
@@ -278,9 +293,9 @@
                     </select>
                     <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.followers || ''}" oninput="updateArrayItem('socialLinks', ${i}, 'followers', this.value)" placeholder="Followers (e.g. 10k)">
                   </div>
-                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.url}" oninput="updateArrayItem('socialLinks', ${i}, 'url', this.value)" placeholder="Username or Full URL">
+                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.url || ''}" oninput="updateArrayItem('socialLinks', ${i}, 'url', this.value)" placeholder="Username or Full URL">
                 </div>
-              `).join('') : ''}
+              `).join('')}
             </section>
             
             <section>
@@ -288,7 +303,7 @@
                 <span>Music & Mixes</span>
                 <button onclick="addArrayItem('music', {title:'NEW TRACK', url:'', thumbnail:''})" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-500">+ ADD</button>
               </h2>
-              ${epk.music.map((m, i) => `
+              ${safeMusic.map((m, i) => `
                 <div class="border border-gray-800 p-3 rounded mb-3 relative">
                   <div class="absolute top-2 right-2 flex items-center gap-1 bg-black pl-2">
                     <button onclick="moveArrayItem('music', ${i}, -1)" class="text-gray-500 hover:text-white text-xs px-1" title="Move Up">▲</button>
@@ -296,8 +311,8 @@
                     <button onclick="removeArrayItem('music', ${i})" class="text-red-500 text-xs font-bold hover:text-red-400 ml-2" title="Remove">X</button>
                   </div>
                   <label class="block text-xs font-bold text-gray-500">Track ${i+1}</label>
-                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm mb-2 mt-1" value="${m.title}" oninput="updateArrayItem('music', ${i}, 'title', this.value)" placeholder="Title">
-                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm mb-2" value="${m.url}" oninput="updateArrayItem('music', ${i}, 'url', this.value)" onblur="fetchThumbnail(${i}, this.value)" placeholder="Track/Mix URL (Spotify/SoundCloud)">
+                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm mb-2 mt-1" value="${m.title || ''}" oninput="updateArrayItem('music', ${i}, 'title', this.value)" placeholder="Title">
+                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm mb-2" value="${m.url || ''}" oninput="updateArrayItem('music', ${i}, 'url', this.value)" onblur="fetchThumbnail(${i}, this.value)" placeholder="Track/Mix URL (Spotify/SoundCloud)">
                   ${generateImageInput('Thumbnail Art', 'music', 'thumbnail', i)}
                 </div>
               `).join('')}
@@ -308,7 +323,7 @@
                 <span>Shows & Dates</span>
                 <button onclick="addArrayItem('shows', {venue:'New Venue', location:'City, ST', date:'TBD'})" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-500">+ ADD</button>
               </h2>
-              ${epk.shows.map((s, i) => `
+              ${safeShows.map((s, i) => `
                 <div class="border border-gray-800 p-3 rounded mb-3 relative">
                   <div class="absolute top-2 right-2 flex items-center gap-1 bg-black pl-2">
                     <button onclick="moveArrayItem('shows', ${i}, -1)" class="text-gray-500 hover:text-white text-xs px-1" title="Move Up">▲</button>
@@ -317,10 +332,10 @@
                   </div>
                   <label class="block text-xs font-bold text-gray-500">Show ${i+1}</label>
                   <div class="grid grid-cols-2 gap-2 mt-2 mb-2">
-                    <input type="text" class="bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.venue}" oninput="updateArrayItem('shows', ${i}, 'venue', this.value)" placeholder="Venue">
-                    <input type="text" class="bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.date}" oninput="updateArrayItem('shows', ${i}, 'date', this.value)" placeholder="Date (e.g. Oct 12)">
+                    <input type="text" class="bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.venue || ''}" oninput="updateArrayItem('shows', ${i}, 'venue', this.value)" placeholder="Venue">
+                    <input type="text" class="bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.date || ''}" oninput="updateArrayItem('shows', ${i}, 'date', this.value)" placeholder="Date (e.g. Oct 12)">
                   </div>
-                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.location}" oninput="updateArrayItem('shows', ${i}, 'location', this.value)" placeholder="Location (City, ST)">
+                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.location || ''}" oninput="updateArrayItem('shows', ${i}, 'location', this.value)" placeholder="Location (City, ST)">
                 </div>
               `).join('')}
             </section>
@@ -330,7 +345,7 @@
                 <span>Gallery</span>
                 <button onclick="addArrayItem('gallery', {url:'', caption:''})" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-500">+ ADD</button>
               </h2>
-              ${epk.gallery.map((g, i) => `
+              ${safeGallery.map((g, i) => `
                 <div class="border border-gray-800 p-3 rounded mb-3 relative">
                   <div class="absolute top-2 right-2 flex items-center gap-1 bg-black pl-2 z-10">
                     <button onclick="moveArrayItem('gallery', ${i}, -1)" class="text-gray-500 hover:text-white text-xs px-1" title="Move Up">▲</button>
@@ -339,7 +354,7 @@
                   </div>
                   <label class="block text-xs font-bold text-gray-500 mb-2">Image ${i+1}</label>
                   ${generateImageInput('Image Asset', 'gallery', 'url', i)}
-                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm mt-2" value="${g.caption}" oninput="updateArrayItem('gallery', ${i}, 'caption', this.value)" placeholder="Optional Caption (e.g., Main Stage, 2024)">
+                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm mt-2" value="${g.caption || ''}" oninput="updateArrayItem('gallery', ${i}, 'caption', this.value)" placeholder="Optional Caption (e.g., Main Stage, 2024)">
                 </div>
               `).join('')}
             </section>
@@ -403,7 +418,7 @@
 
               <h2 class="text-xl font-bold mb-4 text-blue-400 border-b border-gray-800 pb-2 mt-8">Section Order</h2>
               <div class="space-y-2">
-                ${epk.layoutOrder.map((section, index) => `
+                ${safeLayoutOrder.map((section, index) => `
                   <div class="flex items-center justify-between bg-gray-900 border border-gray-800 p-2 rounded">
                     <span class="uppercase font-bold text-sm text-gray-300">${section}</span>
                     <div class="flex gap-1">
@@ -424,36 +439,38 @@
     function renderPreview() {
       updateThemeStyles();
       const panel = document.getElementById('preview-panel');
+      const safeLayoutOrder = epk.layoutOrder || ['bio', 'music', 'shows', 'gallery', 'socials'];
       
       let bgHtml = '';
       if (epk.theme === 'festival-club') {
-        const dotsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="3" fill="${epk.colors.bg}"/></svg>`;
-        const dotsUrl = `data:image/svg+xml,${encodeURIComponent(dotsSvg)}`;
+        // Pure CSS Background Pattern Restoration
         bgHtml = `
           <div class="absolute inset-0 z-0 pointer-events-none flex flex-col" style="min-height: 100%;">
-            <div class="h-[500px] w-full" style="background-color: var(--accent-color); background-image: url('${dotsUrl}'); background-size: 16px 16px; background-repeat: repeat;"></div>
+            <div class="h-[500px] w-full" style="background-color: var(--accent-color); background-image: radial-gradient(var(--bg-color) 3px, transparent 3px); background-size: 16px 16px;"></div>
             <div class="flex-1 w-full" style="background-color: var(--bg-color);"></div>
           </div>
         `;
       } else if (epk.theme === 'obsidian-tech') {
-        const scanlinesSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect x="0" y="2" width="4" height="2" fill="#000"/></svg>`;
-        const scanlinesUrl = `data:image/svg+xml,${encodeURIComponent(scanlinesSvg)}`;
-        bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none"><div class="w-full h-full opacity-20" style="background-image: url('${scanlinesUrl}'); background-size: 4px 4px; background-repeat: repeat;"></div></div>`;
+        // Pure CSS Scanline Restoration
+        bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none"><div class="w-full h-full opacity-20" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, #000 2px, #000 4px);"></div></div>`;
       } else if (epk.theme === 'ethereal-glass' || epk.theme === 'infernal-glass') {
         bgHtml = `<div class="absolute inset-0 z-0 pointer-events-none overflow-hidden"><div class="absolute top-[-10%] left-[-10%] w-[800px] h-[800px] rounded-full blur-[120px] opacity-40" style="background: var(--accent-color)"></div><div class="absolute bottom-[-10%] right-[-10%] w-[1000px] h-[1000px] rounded-full blur-[150px] opacity-30" style="background: var(--secondary-color)"></div></div>`;
       }
 
       let heroHtml = '';
+      const hero1 = epk.images?.hero1 || '';
+      const hero2 = epk.images?.hero2 || '';
+
       if (epk.theme === 'festival-club') {
         heroHtml = `
           <div class="w-full max-w-6xl mx-auto h-[450px] flex gap-4 relative z-10 mb-8 mt-12 justify-center px-12 page-break">
-             <div class="w-[50%] h-full relative border-[8px] shadow-2xl bg-black overflow-hidden" style="border-color: ${epk.colors.text}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
+             <div class="w-[50%] h-full relative border-[8px] shadow-2xl bg-black overflow-hidden" style="border-color: var(--text-color); clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${hero1}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
              </div>
              
-             <div class="w-[50%] h-full relative border-[8px] shadow-2xl bg-black overflow-hidden -ml-8" style="border-color: ${epk.colors.text}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
-                <div class="absolute inset-0 mix-blend-overlay opacity-50 pointer-events-none scale-110" style="background-color: ${epk.colors.secondary};"></div>
+             <div class="w-[50%] h-full relative border-[8px] shadow-2xl bg-black overflow-hidden -ml-8" style="border-color: var(--text-color); clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${hero2}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
+                <div class="absolute inset-0 mix-blend-overlay opacity-50 pointer-events-none scale-110" style="background-color: var(--secondary-color);"></div>
              </div>
           </div>
         `;
@@ -461,10 +478,10 @@
         heroHtml = `
           <div class="w-full max-w-6xl mx-auto h-[500px] flex gap-4 relative z-10 mb-8 mt-12 justify-center page-break">
              <div class="w-[45%] h-[90%] border-8 border-current brutalist-shadow bg-black relative" style="border-color: var(--text-color);">
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover grayscale brightness-75 contrast-125" onerror="this.style.display='none'"/>
+                <img src="${hero1}" class="w-full h-full object-cover grayscale brightness-75 contrast-125" onerror="this.style.display='none'"/>
              </div>
              <div class="w-[50%] h-[100%] border-8 border-current brutalist-shadow bg-black relative mt-12" style="border-color: var(--accent-color);">
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover grayscale brightness-75 contrast-150" onerror="this.style.display='none'"/>
+                <img src="${hero2}" class="w-full h-full object-cover grayscale brightness-75 contrast-150" onerror="this.style.display='none'"/>
                 <div class="absolute inset-0 mix-blend-multiply opacity-80" style="background-color: var(--accent-color);"></div>
              </div>
           </div>
@@ -472,15 +489,15 @@
       } else if (epk.theme === 'obsidian-tech') {
         heroHtml = `
           <div class="w-full max-w-6xl mx-auto h-[400px] flex gap-4 relative z-10 mb-12 mt-12 justify-center px-12 page-break">
-             <div class="w-[50%] h-full relative border-2 shadow-xl bg-[#050505] overflow-hidden" style="border-color: ${epk.colors.accent}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover opacity-90 absolute inset-0 scale-110" onerror="this.style.display='none'"/>
-                <div class="absolute p-8 rounded-full opacity-30 pointer-events-none z-10 border" style="border-color: ${epk.colors.accent}; color: ${epk.colors.accent}; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+             <div class="w-[50%] h-full relative border-2 shadow-xl bg-[#050505] overflow-hidden" style="border-color: var(--accent-color); clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${hero1}" class="w-full h-full object-cover opacity-90 absolute inset-0 scale-110" onerror="this.style.display='none'"/>
+                <div class="absolute p-8 rounded-full opacity-30 pointer-events-none z-10 border border-current" style="color: var(--accent-color); top: 50%; left: 50%; transform: translate(-50%, -50%);">
                    <div class="w-2 h-2 bg-current rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
                 </div>
              </div>
              
-             <div class="w-[50%] h-full relative border-2 shadow-xl bg-[#050505] overflow-hidden -ml-8" style="border-color: ${epk.colors.secondary}; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover opacity-90 absolute inset-0 scale-110" onerror="this.style.display='none'"/>
+             <div class="w-[50%] h-full relative border-2 shadow-xl bg-[#050505] overflow-hidden -ml-8" style="border-color: var(--secondary-color); clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);">
+                <img src="${hero2}" class="w-full h-full object-cover opacity-90 absolute inset-0 scale-110" onerror="this.style.display='none'"/>
              </div>
           </div>
         `;
@@ -488,10 +505,10 @@
         heroHtml = `
           <div class="w-full max-w-6xl mx-auto h-[450px] flex relative z-10 mb-8 mt-12 justify-center items-center page-break">
              <div class="w-[55%] h-[400px] rounded-[3rem] overflow-hidden relative shadow-[0_0_50px_rgba(0,0,0,0.5)] z-10 border border-white/10" style="background: rgba(255,255,255,0.05); backdrop-filter: blur(10px);">
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover opacity-90" onerror="this.style.display='none'"/>
+                <img src="${hero1}" class="w-full h-full object-cover opacity-90" onerror="this.style.display='none'"/>
              </div>
              <div class="w-[45%] h-[350px] rounded-[3rem] overflow-hidden relative -ml-20 shadow-[0_0_50px_rgba(0,0,0,0.8)] z-20 border border-white/10" style="background: rgba(0,0,0,0.5); backdrop-filter: blur(20px);">
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover opacity-80" onerror="this.style.display='none'"/>
+                <img src="${hero2}" class="w-full h-full object-cover opacity-80" onerror="this.style.display='none'"/>
                 <div class="absolute inset-0 mix-blend-overlay opacity-60" style="background-color: var(--accent-color);"></div>
              </div>
           </div>
@@ -500,7 +517,7 @@
 
       let headerClass = `max-w-6xl mx-auto relative z-20 pt-12 pb-8 px-8 page-break ${epk.theme === 'blood-brutalism' ? 'border-b-8 pb-8 border-current' : ''}`;
       
-      let sectionsHtml = epk.layoutOrder.map(sec => {
+      let sectionsHtml = safeLayoutOrder.map(sec => {
         if (sec === 'bio') return renderBio();
         if (sec === 'shows') return renderShows();
         if (sec === 'music') return renderMusic();
@@ -515,10 +532,10 @@
           ${heroHtml}
           <div class="${headerClass}">
             <h1 id="dj-name-display" class="theme-font font-black uppercase tracking-tighter w-full overflow-visible pb-4" style="white-space: nowrap; line-height: 1.1;">
-              ${epk.name}
+              ${epk.name || 'ARTIST NAME'}
             </h1>
             <div class="text-xl font-bold tracking-widest mt-2 px-3 py-1 inline-block ${epk.theme === 'blood-brutalism' ? 'brutalist-shadow border-4 border-current bg-white text-black' : 'rounded'}" style="${epk.theme !== 'blood-brutalism' ? 'background-color: var(--text-color); color: var(--bg-color)' : ''}">
-              ${epk.tagline}
+              ${epk.tagline || ''}
             </div>
           </div>
           
@@ -584,11 +601,14 @@
     // Individual Section Renderers
     function renderBio() {
       const ts = getThemeStyling();
+      const safeSocialLinks = epk.socialLinks || [];
+      const title = (epk.sectionTitles && epk.sectionTitles.bio) ? epk.sectionTitles.bio : 'Biography';
+
       let floatingPill = '';
-      if (epk.theme === 'festival-club' && epk.socialLinks) {
+      if (epk.theme === 'festival-club' && safeSocialLinks.length > 0) {
         floatingPill = `
           <div class="absolute right-0 md:-right-8 top-1/2 -translate-y-1/2 bg-black border rounded-[1.5rem] p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20 prevent-break" style="border-color: var(--text-color); color: var(--text-color);">
-            ${epk.socialLinks.map(link => `
+            ${safeSocialLinks.map(link => `
                <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">
                  ${getSocialIcon(link.platform)}
                  ${link.followers ? `<span class="text-[10px] font-black">${link.followers}</span>` : ''}
@@ -603,10 +623,10 @@
           <div class="${ts.containerClass} prevent-break" style="${epk.theme !== 'blood-brutalism' ? 'border-color: var(--accent-color)' : 'color: var(--text-color)'}">
             ${ts.techCorners} ${ts.glassDecor}
             <h2 class="theme-font font-black uppercase ${ts.headerClass}" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--accent-color)' : 'inherit'}; ${epk.theme === 'festival-club' ? 'border-color: var(--accent-color);' : ''}">
-              ${epk.theme === 'obsidian-tech' ? '[ ' + epk.sectionTitles.bio + ' ]' : epk.sectionTitles.bio}
+              ${epk.theme === 'obsidian-tech' ? '[ ' + title + ' ]' : title}
             </h2>
             <p class="text-lg leading-relaxed whitespace-pre-line font-sans ${epk.theme === 'obsidian-tech' ? 'font-mono text-sm opacity-80' : 'font-medium opacity-90'} relative z-10">
-              ${epk.bio}
+              ${epk.bio || ''}
             </p>
           </div>
           ${floatingPill}
@@ -615,14 +635,16 @@
     }
 
     function renderShows() {
-      if (!epk.shows || epk.shows.length === 0) return '';
+      const safeShows = epk.shows || [];
+      if (safeShows.length === 0) return '';
       const ts = getThemeStyling();
+      const title = (epk.sectionTitles && epk.sectionTitles.shows) ? epk.sectionTitles.shows : 'Selected Performances';
       
-      let showsHtml = epk.shows.map(show => `
+      let showsHtml = safeShows.map(show => `
         <li class="flex flex-wrap items-center text-lg justify-between prevent-break ${ts.itemClass}">
           <div class="flex items-center">
             <span class="font-bold mr-3" style="color: ${epk.theme === 'blood-brutalism' ? 'black' : 'var(--accent-color)'}">${epk.theme === 'obsidian-tech' ? '>' : '•'}</span>
-            <strong class="mr-2">${show.venue}</strong> <span class="hidden md:inline mr-2 opacity-50">-</span> <span class="${epk.theme === 'blood-brutalism' ? '' : 'opacity-80'}">${show.location}</span>
+            <strong class="mr-2">${show.venue || 'Venue'}</strong> <span class="hidden md:inline mr-2 opacity-50">-</span> <span class="${epk.theme === 'blood-brutalism' ? '' : 'opacity-80'}">${show.location || ''}</span>
           </div>
           ${show.date ? `<span class="text-sm font-bold px-3 py-1 ${epk.theme === 'blood-brutalism' ? 'bg-black text-white' : epk.theme === 'obsidian-tech' ? 'border border-current opacity-60' : 'rounded-full border border-current opacity-75'}">${show.date}</span>` : ''}
         </li>
@@ -630,10 +652,9 @@
 
       let waveDecal = '';
       if (epk.theme === 'festival-club') {
-        const waveSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><circle cx="6" cy="6" r="2" fill="${epk.colors.text}"/></svg>`;
-        const waveUrl = `data:image/svg+xml,${encodeURIComponent(waveSvg)}`;
+        // Restored clean diagonal texture without rotation distortion
         waveDecal = `
-          <div class="absolute right-[-10%] top-[20%] w-[60%] h-[100%] opacity-30 pointer-events-none" style="transform: rotate(15deg); background-image: url('${waveUrl}'); background-size: 12px 12px; background-repeat: repeat;"></div>
+          <div class="absolute right-0 top-0 w-[50%] h-full opacity-20 pointer-events-none" style="clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%); background-image: radial-gradient(var(--text-color) 2px, transparent 2px); background-size: 12px 12px;"></div>
         `;
       }
 
@@ -642,7 +663,7 @@
           <div class="${ts.containerClass} relative z-10" style="${epk.theme !== 'blood-brutalism' ? 'border-color: var(--secondary-color)' : ''}">
             ${ts.techCorners} ${ts.glassDecor}
             <h2 class="theme-font font-black uppercase ${ts.headerClass}" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--secondary-color)' : 'inherit'}; ${epk.theme === 'festival-club' ? 'border-color: var(--secondary-color);' : ''}">
-              ${epk.theme === 'obsidian-tech' ? '[ ' + epk.sectionTitles.shows + ' ]' : epk.sectionTitles.shows}
+              ${epk.theme === 'obsidian-tech' ? '[ ' + title + ' ]' : title}
             </h2>
             <ul class="space-y-2 font-sans relative z-10">
               ${showsHtml}
@@ -654,10 +675,12 @@
     }
 
     function renderMusic() {
-      if (!epk.music || epk.music.length === 0) return '';
+      const safeMusic = epk.music || [];
+      if (safeMusic.length === 0) return '';
       const ts = getThemeStyling();
+      const title = (epk.sectionTitles && epk.sectionTitles.music) ? epk.sectionTitles.music : 'Mixes and Media';
       
-      let tracksHtml = epk.music.map(track => {
+      let tracksHtml = safeMusic.map(track => {
         let isSpotify = track.url && track.url.includes('spotify.com');
         let iconHtml = isSpotify ? icons.spotify : icons.music;
         
@@ -669,10 +692,10 @@
 
         return `
           <a href="${track.url || '#'}" target="_blank" class="group relative overflow-hidden bg-black aspect-square transition-colors block prevent-break ${containerStyle}">
-            <img src="${track.thumbnail}" alt="${track.title}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" onerror="this.src='https://placehold.co/400x400/111/444?text=Missing+Art'" />
+            <img src="${track.thumbnail || ''}" alt="${track.title || 'Track'}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" onerror="this.src='https://placehold.co/400x400/111/444?text=Missing+Art'" />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-5">
               <div class="absolute top-3 right-3 opacity-70 group-hover:opacity-100 bg-black/50 p-2 rounded-full backdrop-blur text-white">${iconHtml}</div>
-              <h4 class="theme-font font-black text-2xl leading-tight uppercase text-white break-words ${epk.theme === 'obsidian-tech' ? 'font-mono text-xl' : ''}">${track.title}</h4>
+              <h4 class="theme-font font-black text-2xl leading-tight uppercase text-white break-words ${epk.theme === 'obsidian-tech' ? 'font-mono text-xl' : ''}">${track.title || 'Track'}</h4>
               ${track.url ? `<span class="text-xs font-sans font-bold opacity-90 mt-1 break-all" style="color: var(--accent-color);">${epk.theme === 'obsidian-tech' ? '> PLAY' : 'LISTEN NOW ↗'}</span>` : ''}
             </div>
           </a>
@@ -684,7 +707,7 @@
           <div class="${ts.containerClass}" style="${epk.theme !== 'blood-brutalism' ? 'border-color: var(--text-color)' : ''}">
              ${ts.techCorners} ${ts.glassDecor}
              <h2 class="theme-font font-black uppercase ${ts.headerClass}" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--text-color)' : 'inherit'}; ${epk.theme === 'festival-club' ? 'border-color: var(--text-color);' : ''}">
-                ${epk.theme === 'obsidian-tech' ? '[ ' + epk.sectionTitles.music + ' ]' : epk.sectionTitles.music}
+                ${epk.theme === 'obsidian-tech' ? '[ ' + title + ' ]' : title}
              </h2>
              <div class="grid gap-6 ${epk.theme === 'festival-club' ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2'} relative z-10">
                 ${tracksHtml}
@@ -695,10 +718,12 @@
     }
 
     function renderGallery() {
-      if (!epk.gallery || epk.gallery.length === 0) return '';
+      const safeGallery = epk.gallery || [];
+      if (safeGallery.length === 0) return '';
       const ts = getThemeStyling();
+      const title = (epk.sectionTitles && epk.sectionTitles.gallery) ? epk.sectionTitles.gallery : 'Gallery & Photos';
       
-      let imagesHtml = epk.gallery.map(img => {
+      let imagesHtml = safeGallery.map(img => {
         let containerStyle = '';
         if (epk.theme === 'blood-brutalism') containerStyle = 'border-4 border-current brutalist-shadow hover:translate-y-1 hover:-translate-x-1';
         else if (epk.theme === 'obsidian-tech') containerStyle = 'border border-gray-700 opacity-80 hover:opacity-100 hover:border-current';
@@ -707,7 +732,7 @@
 
         return `
         <div class="group relative overflow-hidden bg-black aspect-[4/3] transition-all duration-300 prevent-break ${containerStyle}">
-          <img src="${img.url}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/111/444?text=Missing+Image'"/>
+          <img src="${img.url || ''}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/111/444?text=Missing+Image'"/>
           ${img.caption ? `<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent text-white p-4 pt-12 text-sm font-sans font-bold break-words opacity-0 group-hover:opacity-100 transition-opacity ${epk.theme === 'obsidian-tech' ? 'font-mono uppercase' : ''}">${epk.theme === 'obsidian-tech' ? '> ' : ''}${img.caption}</div>` : ''}
         </div>
       `}).join('');
@@ -717,7 +742,7 @@
           <div class="${ts.containerClass}" style="${epk.theme !== 'blood-brutalism' ? 'border-color: var(--secondary-color)' : ''}">
             ${ts.techCorners} ${ts.glassDecor}
             <h2 class="theme-font font-black uppercase ${ts.headerClass}" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--secondary-color)' : 'inherit'}; ${epk.theme === 'festival-club' ? 'border-color: var(--secondary-color);' : ''}">
-              ${epk.theme === 'obsidian-tech' ? '[ ' + epk.sectionTitles.gallery + ' ]' : epk.sectionTitles.gallery}
+              ${epk.theme === 'obsidian-tech' ? '[ ' + title + ' ]' : title}
             </h2>
             <div class="grid grid-cols-2 gap-4 relative z-10">
               ${imagesHtml}
@@ -728,20 +753,25 @@
     }
 
     function renderSocials() {
+      const safeSocialLinks = epk.socialLinks || [];
+      const title = (epk.sectionTitles && epk.sectionTitles.socials) ? epk.sectionTitles.socials : 'Booking & Contact';
+      const email = (epk.contact && epk.contact.email) ? epk.contact.email : 'email@address.com';
+      const location = (epk.contact && epk.contact.location) ? epk.contact.location : 'Location';
+
       if (epk.theme === 'blood-brutalism') {
         return `
           <section class="page-break relative z-30">
             <div class="w-full border-4 border-current p-6 md:p-8 brutalist-shadow bg-black/50 text-center space-y-4 prevent-break">
-               <h2 class="theme-font text-5xl font-black uppercase">${epk.sectionTitles.socials}</h2>
+               <h2 class="theme-font text-5xl font-black uppercase">${title}</h2>
                <div class="flex gap-6 justify-center flex-wrap">
-                 ${epk.socialLinks ? epk.socialLinks.map(link => `
+                 ${safeSocialLinks.map(link => `
                    <a href="${getSocialUrl(link)}" target="_blank" class="flex items-center gap-2 text-xl md:text-2xl font-bold hover:text-white transition-colors bg-white text-black px-4 py-2 uppercase">
                      ${getSocialIcon(link.platform)} ${link.platform} ${link.followers ? `<span class="opacity-50 ml-2">${link.followers}</span>` : ''}
                    </a>
-                 `).join('') : ''}
+                 `).join('')}
                </div>
                <div class="text-3xl font-bold font-sans mt-4">
-                 ${epk.contact.email} <span class="opacity-50 mx-4">|</span> ${epk.contact.location}
+                 ${email} <span class="opacity-50 mx-4">|</span> ${location}
                </div>
             </div>
           </section>
@@ -751,10 +781,10 @@
           <section class="page-break relative z-30">
             <div class="w-full p-6 md:p-8 text-center relative overflow-hidden shadow-2xl prevent-break" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
                <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 3px, transparent 3px); background-size: 20px 20px;"></div>
-               <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-5 tracking-wide" style="color: var(--text-color);">${epk.sectionTitles.socials}</h2>
+               <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-5 tracking-wide" style="color: var(--text-color);">${title}</h2>
                <div class="flex flex-col md:flex-row gap-4 justify-center relative z-10 font-sans font-bold text-xl">
-                 <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.mail}</div> <span>${epk.contact.email}</span></div>
-                 <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.web}</div> <span>${epk.contact.location}</span></div>
+                 <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.mail}</div> <span>${email}</span></div>
+                 <div class="bg-black text-white px-8 py-3 rounded-full flex items-center justify-center gap-3 shadow-lg border-2" style="border-color: var(--text-color);"><div class="shrink-0 flex items-center justify-center" style="color: var(--accent-color);">${icons.web}</div> <span>${location}</span></div>
                </div>
             </div>
           </section>
@@ -768,18 +798,18 @@
                <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-gray-800"></div>
                <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-gray-800"></div>
                
-               <h2 class="theme-font text-3xl font-mono tracking-widest uppercase">[ ${epk.sectionTitles.socials} ]</h2>
+               <h2 class="theme-font text-3xl font-mono tracking-widest uppercase">[ ${title} ]</h2>
                <div class="flex gap-6 justify-center flex-wrap">
-                 ${epk.socialLinks ? epk.socialLinks.map(link => `
+                 ${safeSocialLinks.map(link => `
                    <a href="${getSocialUrl(link)}" target="_blank" class="flex flex-col items-center gap-2 hover:text-white transition-colors">
                      ${getSocialIcon(link.platform)} 
                      ${link.followers ? `<span class="text-xs font-mono opacity-80">${link.followers}</span>` : ''}
                    </a>
-                 `).join('') : ''}
+                 `).join('')}
                </div>
                <div class="text-lg md:text-xl font-mono border-t border-gray-800 pt-6 mt-2 flex flex-col md:flex-row justify-center gap-4 md:gap-12">
-                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.mail}</div> <span>${epk.contact.email}</span></div>
-                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.web}</div> <span>${epk.contact.location}</span></div>
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.mail}</div> <span>${email}</span></div>
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.web}</div> <span>${location}</span></div>
                </div>
             </div>
           </section>
@@ -789,18 +819,18 @@
           <section class="page-break relative z-30">
             <div class="bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden text-center prevent-break" style="color: var(--text-color)">
                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>
-               <h2 class="theme-font text-4xl mb-6 opacity-90 tracking-wide uppercase">${epk.sectionTitles.socials}</h2>
+               <h2 class="theme-font text-4xl mb-6 opacity-90 tracking-wide uppercase">${title}</h2>
                <div class="flex gap-6 justify-center flex-wrap mb-6">
-                 ${epk.socialLinks ? epk.socialLinks.map(link => `
+                 ${safeSocialLinks.map(link => `
                     <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform flex flex-col items-center gap-2">
                       ${getSocialIcon(link.platform)} 
                       ${link.followers ? `<span class="text-xs font-bold opacity-80">${link.followers}</span>` : ''}
                     </a>
-                 `).join('') : ''}
+                 `).join('')}
                </div>
                <div class="text-lg md:text-xl font-sans font-bold opacity-90 border-t pt-6 mt-2 flex flex-col md:flex-row justify-center gap-8" style="border-color: rgba(255,255,255,0.2)">
-                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.mail}</div> <span>${epk.contact.email}</span></div>
-                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.web}</div> <span>${epk.contact.location}</span></div>
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.mail}</div> <span>${email}</span></div>
+                 <div class="flex items-center gap-3 justify-center"><div class="shrink-0 flex items-center justify-center">${icons.web}</div> <span>${location}</span></div>
                </div>
             </div>
           </section>
@@ -820,17 +850,21 @@
     };
 
     window.updateArrayItem = function(arrayName, index, field, value) {
+      if (!epk[arrayName]) epk[arrayName] = [];
+      if (!epk[arrayName][index]) return;
       epk[arrayName][index][field] = value;
       renderPreview();
     };
 
     window.addArrayItem = function(arrayName, template) {
+      if (!epk[arrayName]) epk[arrayName] = [];
       epk[arrayName].push(template);
       renderEditor();
       renderPreview();
     };
 
     window.removeArrayItem = function(arrayName, index) {
+      if (!epk[arrayName]) return;
       epk[arrayName].splice(index, 1);
       renderEditor();
       renderPreview();
@@ -838,7 +872,7 @@
 
     window.moveArrayItem = function(arrayName, index, direction) {
       const arr = epk[arrayName];
-      if (index + direction < 0 || index + direction >= arr.length) return;
+      if (!arr || index + direction < 0 || index + direction >= arr.length) return;
       const temp = arr[index];
       arr[index] = arr[index + direction];
       arr[index + direction] = temp;
@@ -848,7 +882,7 @@
 
     window.moveSection = function(index, direction) {
       const arr = epk.layoutOrder;
-      if (index + direction < 0 || index + direction >= arr.length) return;
+      if (!arr || index + direction < 0 || index + direction >= arr.length) return;
       const temp = arr[index];
       arr[index] = arr[index + direction];
       arr[index + direction] = temp;
@@ -869,8 +903,10 @@
       reader.onload = function(e) {
         const dataUrl = e.target.result;
         if (index !== null && index !== undefined) {
-           epk[key][index][nestedKey] = dataUrl;
+           if (!epk[key]) epk[key] = [];
+           if (epk[key][index]) epk[key][index][nestedKey] = dataUrl;
         } else if (nestedKey) {
+           if (!epk[key]) epk[key] = {};
            epk[key][nestedKey] = dataUrl;
         } else {
            epk[key] = dataUrl;
@@ -881,19 +917,18 @@
       reader.readAsDataURL(file);
     };
 
-    // Auto-fetch SoundCloud Thumbnail via JSONP/oEmbed (No CORS issues)
     window.fetchThumbnail = async function(index, url) {
-      if (!url.includes('soundcloud.com')) return;
+      if (!url || !url.includes('soundcloud.com')) return;
       try {
         const res = await fetch(`https://soundcloud.com/oembed?url=${url}&format=json`);
         const data = await res.json();
-        if (data.thumbnail_url) {
+        if (data.thumbnail_url && epk.music && epk.music[index]) {
           epk.music[index].thumbnail = data.thumbnail_url;
           if (epk.music[index].title === 'NEW TRACK' || !epk.music[index].title) {
             epk.music[index].title = data.title;
           }
-          renderEditor(); // Refresh inputs
-          renderPreview(); // Refresh preview
+          renderEditor(); 
+          renderPreview(); 
         }
       } catch (e) { console.warn("Failed to fetch artwork from URL", e); }
     };
@@ -917,7 +952,7 @@
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(epk));
       const dlAnchor = document.createElement('a');
       dlAnchor.setAttribute("href", dataStr);
-      dlAnchor.setAttribute("download", `${epk.name.replace(/\s+/g, '_')}_EPK.json`);
+      dlAnchor.setAttribute("download", `${(epk.name || 'EPK').replace(/\s+/g, '_')}.json`);
       document.body.appendChild(dlAnchor);
       dlAnchor.click();
       dlAnchor.remove();
@@ -930,7 +965,21 @@
       reader.onload = (event) => {
         try {
           const imported = JSON.parse(event.target.result);
-          epk = { ...epk, ...imported };
+          
+          // Deep merge to ensure arrays and objects are never destroyed
+          epk = { 
+            ...epk, 
+            ...imported,
+            contact: { ...epk.contact, ...(imported.contact || {}) },
+            colors: { ...epk.colors, ...(imported.colors || {}) },
+            sectionTitles: { ...epk.sectionTitles, ...(imported.sectionTitles || {}) },
+            images: { ...epk.images, ...(imported.images || {}) },
+            socialLinks: imported.socialLinks || epk.socialLinks || [],
+            music: imported.music || epk.music || [],
+            shows: imported.shows || epk.shows || [],
+            gallery: imported.gallery || epk.gallery || [],
+            layoutOrder: imported.layoutOrder || epk.layoutOrder || ['bio', 'music', 'shows', 'gallery', 'socials']
+          };
           renderEditor();
           renderPreview();
         } catch (err) {
@@ -943,9 +992,6 @@
     // --- Direct Native PDF Export ---
     document.getElementById('print-btn').addEventListener('click', () => {
       if (window.scaleDJName) window.scaleDJName();
-      
-      // We rely entirely on the native browser print engine for 100% visual fidelity
-      // This guarantees clip-paths, flex layouts, textures, and gradients are perfectly captured.
       setTimeout(() => {
         window.print();
       }, 150);
