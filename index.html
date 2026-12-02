@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DJ EPK Builder</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Add html2canvas and jsPDF for direct continuous PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;900&family=Montserrat:wght@400;700;900&family=Syne:wght@400;700;800&family=Space+Grotesk:wght@400;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -20,8 +23,8 @@
     
     .brutalist-shadow { box-shadow: 8px 8px 0px 0px var(--accent-color); }
     
-    .festival-mask-left { clip-path: polygon(0 0, 100% 0, 80% 100%, 0% 100%); }
-    .festival-mask-right { clip-path: polygon(20% 0, 100% 0, 100% 100%, 0% 100%); }
+    .festival-mask-left { clip-path: polygon(20% 0, 100% 0, 80% 100%, 0% 100%); }
+    .festival-mask-right { clip-path: polygon(20% 0, 100% 0, 80% 100%, 0% 100%); }
 
     /* Print overrides to guarantee full-page renders */
     @media print {
@@ -81,18 +84,46 @@
     const icons = {
       instagram: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>`,
       music: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>`,
+      soundcloud: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>`,
       spotify: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M8 11.5c2.5-1.5 6.5-1.5 9 0"></path><path d="M7.5 15.5c2-1 5.5-1 7.5 0"></path><path d="M7 8c3-1 7-1 10 0"></path></svg>`,
+      youtube: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>`,
+      tiktok: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path><path d="M14 4v10a4 4 0 1 1-4-4"></path><path d="M14 4a4 4 0 0 0 4 4v4a8 8 0 0 1-8-8"></path></svg>`,
+      twitter: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>`,
+      facebook: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>`,
+      link: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>`,
       mail: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>`,
       web: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`
     };
+
+    // Helper functions for dynamic socials
+    function getSocialUrl(link) {
+      if (link.url.startsWith('http')) return link.url;
+      switch(link.platform) {
+        case 'instagram': return `https://instagram.com/${link.url}`;
+        case 'soundcloud': return `https://soundcloud.com/${link.url}`;
+        case 'twitter': return `https://twitter.com/${link.url}`;
+        case 'tiktok': return `https://tiktok.com/@${link.url}`;
+        case 'youtube': return `https://youtube.com/${link.url}`;
+        case 'facebook': return `https://facebook.com/${link.url}`;
+        default: return link.url;
+      }
+    }
+    
+    function getSocialIcon(platform) {
+      return icons[platform] || icons.link;
+    }
 
     // Initial State
     let epk = {
       name: "NATASHA XO",
       tagline: "TECH HOUSE / TECHNO / FESTIVAL ENERGY",
       bio: "Natasha XO is a San Francisco-based tech house and techno DJ known for high-energy festival-inspired sets, heavy groove selections, and crowd-focused mixing.\n\nDeeply immersed in rave and EDM festival culture, she brings a genuine understanding of crowd energy, pacing, and the emotional highs that define unforgettable dancefloor experiences. Drawing inspiration from artists like Chris Lake, Max Styler, and Westend, her sound blends dark warehouse energy with festival-ready momentum. She has performed at nightlife events and promotional activations across the US while building a growing online presence centered around rave culture, festival lifestyle, and electronic music content.",
-      contact: { email: "booking@natashaxo.com", location: "San Francisco, CA", instagram: "natashaxo", soundcloud: "natashaxo", spotify: "natashaxo" },
-      followers: { instagram: "15.5k", soundcloud: "8.2k", spotify: "12k" },
+      contact: { email: "booking@natashaxo.com", location: "San Francisco, CA" },
+      socialLinks: [
+        { platform: "instagram", url: "natashaxo", followers: "15.5k" },
+        { platform: "soundcloud", url: "natashaxo", followers: "8.2k" },
+        { platform: "spotify", url: "natashaxo", followers: "12k" }
+      ],
       music: [
         { title: "20 MIN TECH HOUSE MIX", url: "https://soundcloud.com/natashaxo/tech-house-mix", thumbnail: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=80" },
         { title: "ELECTRO SESSIONS", url: "https://soundcloud.com/natashaxo/electro", thumbnail: "https://images.unsplash.com/photo-1571266028243-3716f02d2d2e?w=800&q=80" }
@@ -212,34 +243,34 @@
               ${generateInput('Email Address', 'contact', 'email')}
               ${generateInput('Location / Based In', 'contact', 'location')}
               
-              <div class="mb-4">
-                <label class="block text-xs font-bold text-gray-400 mb-1">Instagram</label>
-                <div class="flex gap-2">
-                  <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${epk.contact.instagram || ''}" oninput="onInputUpdate('contact', 'instagram', this.value)" placeholder="Username">
-                  <input type="text" class="w-1/3 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${epk.followers?.instagram || ''}" oninput="onInputUpdate('followers', 'instagram', this.value)" placeholder="Followers (e.g. 10k)">
-                </div>
-              </div>
+              <h2 class="text-xl font-bold mb-4 mt-8 text-blue-400 border-b border-gray-800 pb-2 flex justify-between">
+                <span>Social Links</span>
+                <button onclick="addArrayItem('socialLinks', {platform:'instagram', url:'', followers:''})" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-500">+ ADD</button>
+              </h2>
               
-              <div class="mb-4">
-                <label class="block text-xs font-bold text-gray-400 mb-1">SoundCloud</label>
-                <div class="flex gap-2">
-                  <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${epk.contact.soundcloud || ''}" oninput="onInputUpdate('contact', 'soundcloud', this.value)" placeholder="Username">
-                  <input type="text" class="w-1/3 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${epk.followers?.soundcloud || ''}" oninput="onInputUpdate('followers', 'soundcloud', this.value)" placeholder="Followers (e.g. 5k)">
+              ${epk.socialLinks ? epk.socialLinks.map((s, i) => `
+                <div class="border border-gray-800 p-3 rounded mb-3 relative">
+                  <button onclick="removeArrayItem('socialLinks', ${i})" class="absolute top-2 right-2 text-red-500 text-xs font-bold hover:text-red-400">X</button>
+                  <div class="flex gap-2 mb-2 pr-6">
+                    <select class="bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" onchange="updateArrayItem('socialLinks', ${i}, 'platform', this.value)">
+                      <option value="instagram" ${s.platform === 'instagram' ? 'selected' : ''}>Instagram</option>
+                      <option value="soundcloud" ${s.platform === 'soundcloud' ? 'selected' : ''}>SoundCloud</option>
+                      <option value="spotify" ${s.platform === 'spotify' ? 'selected' : ''}>Spotify</option>
+                      <option value="youtube" ${s.platform === 'youtube' ? 'selected' : ''}>YouTube</option>
+                      <option value="tiktok" ${s.platform === 'tiktok' ? 'selected' : ''}>TikTok</option>
+                      <option value="twitter" ${s.platform === 'twitter' ? 'selected' : ''}>Twitter / X</option>
+                      <option value="facebook" ${s.platform === 'facebook' ? 'selected' : ''}>Facebook</option>
+                      <option value="link" ${s.platform === 'link' ? 'selected' : ''}>Custom Link</option>
+                    </select>
+                    <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.followers || ''}" oninput="updateArrayItem('socialLinks', ${i}, 'followers', this.value)" placeholder="Followers (e.g. 10k)">
+                  </div>
+                  <input type="text" class="w-full bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm" value="${s.url}" oninput="updateArrayItem('socialLinks', ${i}, 'url', this.value)" placeholder="Username or Full URL">
                 </div>
-              </div>
-              
-              <div class="mb-4">
-                <label class="block text-xs font-bold text-gray-400 mb-1">Spotify</label>
-                <div class="flex gap-2">
-                  <input type="text" class="flex-1 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${epk.contact.spotify || ''}" oninput="onInputUpdate('contact', 'spotify', this.value)" placeholder="URL / ID">
-                  <input type="text" class="w-1/3 bg-black border border-gray-700 rounded p-2 text-white font-sans text-sm focus:border-blue-500 focus:outline-none" value="${epk.followers?.spotify || ''}" oninput="onInputUpdate('followers', 'spotify', this.value)" placeholder="Followers (e.g. 12k)">
-                </div>
-              </div>
+              `).join('') : ''}
             </section>
             
             <section>
-              <h2 class="text-xl font-bold mb-4 text-blue-400 border-b border-gray-800 pb-2 flex justify-between">
-                <span>Music & Mixes</span>
+              <h2 class="text-xl font-bold mb-4 mt-8 text-blue-400 border-b border-gray-800 pb-2 flex justify-between">
                 <button onclick="addArrayItem('music', {title:'NEW TRACK', url:'', thumbnail:''})" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-500">+ ADD</button>
               </h2>
               ${epk.music.map((m, i) => `
@@ -386,7 +417,7 @@
              <div class="w-[50%] h-full festival-mask-left relative border-[8px] bg-black shadow-2xl" style="border-color: var(--text-color);">
                 <img src="${epk.images.hero1}" class="w-full h-full object-cover" onerror="this.style.display='none'"/>
              </div>
-             <div class="w-[45%] h-full festival-mask-right relative border-[8px] bg-black -ml-24 shadow-2xl" style="border-color: var(--text-color);">
+             <div class="w-[45%] h-full festival-mask-right relative border-[8px] bg-black -ml-12 shadow-2xl" style="border-color: var(--text-color);">
                 <img src="${epk.images.hero2}" class="w-full h-full object-cover" onerror="this.style.display='none'"/>
                 <div class="absolute inset-0 mix-blend-overlay opacity-50" style="background-color: var(--secondary-color);"></div>
              </div>
@@ -406,21 +437,19 @@
         `;
       } else if (epk.theme === 'obsidian-tech') {
         heroHtml = `
-          <div class="w-full max-w-6xl mx-auto h-[400px] flex gap-8 relative z-10 mb-12 mt-12 justify-center page-break">
-             <div class="w-1/2 h-full relative border border-gray-800 p-2 bg-[#050505]">
+          <div class="w-full max-w-6xl mx-auto h-[400px] flex gap-2 relative z-10 mb-12 mt-12 justify-center page-break">
+             <div class="w-[50%] h-full festival-mask-left relative border border-gray-800 p-2 bg-[#050505]">
                 <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2" style="border-color: var(--accent-color);"></div>
                 <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2" style="border-color: var(--accent-color);"></div>
-                <img src="${epk.images.hero1}" class="w-full h-full object-cover opacity-70" onerror="this.style.display='none'"/>
-                <div class="absolute inset-0 mix-blend-color opacity-50" style="background-color: var(--accent-color);"></div>
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border border-current p-8 rounded-full opacity-30 pointer-events-none" style="color: var(--accent-color);">
+                <img src="${epk.images.hero1}" class="w-full h-full object-cover opacity-90" onerror="this.style.display='none'"/>
+                <div class="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 border border-current p-8 rounded-full opacity-30 pointer-events-none" style="color: var(--accent-color);">
                    <div class="w-2 h-2 bg-current rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
                 </div>
              </div>
-             <div class="w-1/2 h-full relative border border-gray-800 p-2 mt-12 bg-[#050505]">
+             <div class="w-[45%] h-full festival-mask-right relative border border-gray-800 p-2 -ml-12 bg-[#050505]">
                 <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2" style="border-color: var(--secondary-color);"></div>
                 <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2" style="border-color: var(--secondary-color);"></div>
-                <img src="${epk.images.hero2}" class="w-full h-full object-cover opacity-70" onerror="this.style.display='none'"/>
-                <div class="absolute inset-0 mix-blend-color opacity-50" style="background-color: var(--secondary-color);"></div>
+                <img src="${epk.images.hero2}" class="w-full h-full object-cover opacity-90" onerror="this.style.display='none'"/>
              </div>
           </div>
         `;
@@ -458,14 +487,17 @@
                  <div class="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-current"></div>
                  <div class="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-current"></div>
                ` : ''}
-               <div class="flex gap-4 justify-center mb-8" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--accent-color)' : 'var(--text-color)'}">
-                 ${epk.contact.instagram ? `<a href="https://instagram.com/${epk.contact.instagram}" target="_blank" class="hover:scale-110 transition-transform flex flex-col items-center gap-2">${icons.instagram} ${epk.followers?.instagram ? `<span class="text-xs font-bold opacity-80">${epk.followers.instagram}</span>` : ''}</a>` : ''}
-                 ${epk.contact.soundcloud ? `<a href="https://soundcloud.com/${epk.contact.soundcloud}" target="_blank" class="hover:scale-110 transition-transform flex flex-col items-center gap-2">${icons.music} ${epk.followers?.soundcloud ? `<span class="text-xs font-bold opacity-80">${epk.followers.soundcloud}</span>` : ''}</a>` : ''}
-                 ${epk.contact.spotify ? `<a href="${epk.contact.spotify}" target="_blank" class="hover:scale-110 transition-transform flex flex-col items-center gap-2">${icons.spotify} ${epk.followers?.spotify ? `<span class="text-xs font-bold opacity-80">${epk.followers.spotify}</span>` : ''}</a>` : ''}
+               <div class="flex gap-4 justify-center flex-wrap mb-8" style="color: ${epk.theme === 'obsidian-tech' ? 'var(--accent-color)' : 'var(--text-color)'}">
+                 ${epk.socialLinks ? epk.socialLinks.map(link => `
+                    <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform flex flex-col items-center gap-2">
+                      ${getSocialIcon(link.platform)} 
+                      ${link.followers ? `<span class="text-xs font-bold opacity-80">${link.followers}</span>` : ''}
+                    </a>
+                 `).join('') : ''}
                </div>
                <div class="space-y-4 font-sans font-bold opacity-90 border-t pt-6" style="border-color: ${epk.theme === 'obsidian-tech' ? 'currentColor' : 'var(--text-color)'}">
-                 <p class="flex items-center gap-3">${icons.mail} <span class="text-sm truncate">${epk.contact.email}</span></p>
-                 <p class="flex items-center gap-3">${icons.web} <span class="text-sm truncate">${epk.contact.location}</span></p>
+                 <p class="flex items-center gap-3">${icons.mail} <span class="text-sm break-all">${epk.contact.email}</span></p>
+                 <p class="flex items-center gap-3">${icons.web} <span class="text-sm break-words">${epk.contact.location}</span></p>
                </div>
             </div>
           </div>
@@ -478,9 +510,11 @@
           <div class="w-full border-4 border-current p-8 brutalist-shadow bg-black/50 text-center space-y-6 mt-12 page-break relative z-30">
              <h2 class="theme-font text-5xl font-black uppercase">Contact / Booking</h2>
              <div class="flex gap-6 justify-center flex-wrap">
-               ${epk.contact.instagram ? `<a href="https://instagram.com/${epk.contact.instagram}" class="flex items-center gap-2 text-2xl font-bold hover:text-white transition-colors bg-white text-black px-4 py-2">${icons.instagram} INSTAGRAM ${epk.followers?.instagram ? `<span class="opacity-50 ml-2">${epk.followers.instagram}</span>` : ''}</a>` : ''}
-               ${epk.contact.soundcloud ? `<a href="https://soundcloud.com/${epk.contact.soundcloud}" class="flex items-center gap-2 text-2xl font-bold hover:text-white transition-colors bg-white text-black px-4 py-2">${icons.music} SOUNDCLOUD ${epk.followers?.soundcloud ? `<span class="opacity-50 ml-2">${epk.followers.soundcloud}</span>` : ''}</a>` : ''}
-               ${epk.contact.spotify ? `<a href="${epk.contact.spotify}" class="flex items-center gap-2 text-2xl font-bold hover:text-white transition-colors bg-white text-black px-4 py-2">${icons.spotify} SPOTIFY ${epk.followers?.spotify ? `<span class="opacity-50 ml-2">${epk.followers.spotify}</span>` : ''}</a>` : ''}
+               ${epk.socialLinks ? epk.socialLinks.map(link => `
+                 <a href="${getSocialUrl(link)}" target="_blank" class="flex items-center gap-2 text-xl md:text-2xl font-bold hover:text-white transition-colors bg-white text-black px-4 py-2 uppercase">
+                   ${getSocialIcon(link.platform)} ${link.platform} ${link.followers ? `<span class="opacity-50 ml-2">${link.followers}</span>` : ''}
+                 </a>
+               `).join('') : ''}
              </div>
              <div class="text-3xl font-bold font-sans mt-4">
                ${epk.contact.email} <span class="opacity-50 mx-4">|</span> ${epk.contact.location}
@@ -573,12 +607,15 @@
     function renderBio() {
       const ts = getThemeStyling();
       let floatingPill = '';
-      if (epk.theme === 'festival-club') {
+      if (epk.theme === 'festival-club' && epk.socialLinks) {
         floatingPill = `
           <div class="absolute right-0 md:-right-8 top-1/2 -translate-y-1/2 bg-black border rounded-[1.5rem] p-3 md:p-4 flex flex-col gap-4 md:gap-6 shadow-2xl z-20" style="border-color: var(--text-color); color: var(--text-color);">
-            ${epk.contact.instagram ? `<a href="https://instagram.com/${epk.contact.instagram}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">${icons.instagram}${epk.followers?.instagram ? `<span class="text-[10px] font-black">${epk.followers.instagram}</span>` : ''}</a>` : ''}
-            ${epk.contact.soundcloud ? `<a href="https://soundcloud.com/${epk.contact.soundcloud}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">${icons.music}${epk.followers?.soundcloud ? `<span class="text-[10px] font-black">${epk.followers.soundcloud}</span>` : ''}</a>` : ''}
-            ${epk.contact.spotify ? `<a href="${epk.contact.spotify}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">${icons.spotify}${epk.followers?.spotify ? `<span class="text-[10px] font-black">${epk.followers.spotify}</span>` : ''}</a>` : ''}
+            ${epk.socialLinks.map(link => `
+               <a href="${getSocialUrl(link)}" target="_blank" class="hover:scale-110 transition-transform bg-white text-black p-2 rounded-xl flex flex-col items-center gap-1">
+                 ${getSocialIcon(link.platform)}
+                 ${link.followers ? `<span class="text-[10px] font-black">${link.followers}</span>` : ''}
+               </a>
+            `).join('')}
           </div>
         `;
       }
@@ -653,8 +690,8 @@
             <img src="${track.thumbnail}" alt="${track.title}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500" onerror="this.src='https://placehold.co/400x400/111/444?text=Missing+Art'" />
             <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-5">
               <div class="absolute top-3 right-3 opacity-70 group-hover:opacity-100 bg-black/50 p-2 rounded-full backdrop-blur text-white">${iconHtml}</div>
-              <h4 class="theme-font font-black text-2xl leading-tight uppercase truncate text-white ${epk.theme === 'obsidian-tech' ? 'font-mono text-xl' : ''}">${track.title}</h4>
-              ${track.url ? `<span class="text-xs font-sans font-bold opacity-90 mt-1 truncate" style="color: var(--accent-color);">${epk.theme === 'obsidian-tech' ? '> INITIALIZE STREAM' : 'LISTEN NOW ↗'}</span>` : ''}
+              <h4 class="theme-font font-black text-2xl leading-tight uppercase text-white break-words ${epk.theme === 'obsidian-tech' ? 'font-mono text-xl' : ''}">${track.title}</h4>
+              ${track.url ? `<span class="text-xs font-sans font-bold opacity-90 mt-1 break-all" style="color: var(--accent-color);">${epk.theme === 'obsidian-tech' ? '> PLAY' : 'LISTEN NOW ↗'}</span>` : ''}
             </div>
           </a>
         `;
@@ -689,7 +726,7 @@
         return `
         <div class="group relative overflow-hidden bg-black aspect-[4/3] transition-all duration-300 ${containerStyle}">
           <img src="${img.url}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x400/111/444?text=Missing+Image'"/>
-          ${img.caption ? `<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent text-white p-4 pt-8 text-sm font-sans font-bold truncate opacity-0 group-hover:opacity-100 transition-opacity ${epk.theme === 'obsidian-tech' ? 'font-mono uppercase' : ''}">${epk.theme === 'obsidian-tech' ? '> ' : ''}${img.caption}</div>` : ''}
+          ${img.caption ? `<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent text-white p-4 pt-12 text-sm font-sans font-bold break-words opacity-0 group-hover:opacity-100 transition-opacity ${epk.theme === 'obsidian-tech' ? 'font-mono uppercase' : ''}">${epk.theme === 'obsidian-tech' ? '> ' : ''}${img.caption}</div>` : ''}
         </div>
       `}).join('');
       
@@ -830,32 +867,68 @@
       reader.readAsText(file);
     });
 
-    // --- PDF / Print ---
-    document.getElementById('print-btn').addEventListener('click', () => {
+    // --- Direct Continuous PDF Export ---
+    document.getElementById('print-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('print-btn');
+      const originalText = btn.innerText;
+      btn.innerText = 'GENERATING...';
+      btn.disabled = true;
+
       const body = document.body;
       const preview = document.getElementById('preview-panel');
       const sidebar = document.getElementById('sidebar');
       
       // Temporarily completely destroy the flex/height CSS restrictions 
-      // forcing the browser to calculate the true height of the full document for the PDF
+      // forcing the browser to render the full document flat
       body.classList.remove('h-screen', 'overflow-hidden', 'flex');
       body.classList.add('block', 'h-auto', 'overflow-visible');
       sidebar.style.display = 'none';
       preview.classList.remove('flex-1', 'overflow-y-auto');
       preview.classList.add('block', 'h-auto', 'overflow-visible');
       
-      setTimeout(() => {
-        window.print();
+      // Scroll to top to prevent canvas clipping
+      window.scrollTo(0, 0);
+
+      // Wait a moment for images and layouts to settle
+      await new Promise(r => setTimeout(r, 500));
+      
+      try {
+        // Take a high-res snapshot of the entire preview panel
+        const canvas = await html2canvas(preview, {
+          scale: 2, // 2x resolution for retina-quality print
+          useCORS: true, // Allow external images (unsplash, etc.)
+          backgroundColor: epk.colors.bg,
+          logging: false
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
         
-        // Restore layout bindings exactly 1 second after the print dialog resolves
-        setTimeout(() => {
-          body.classList.add('h-screen', 'overflow-hidden', 'flex');
-          body.classList.remove('block', 'h-auto', 'overflow-visible');
-          sidebar.style.display = 'flex';
-          preview.classList.add('flex-1', 'overflow-y-auto');
-          preview.classList.remove('block', 'h-auto', 'overflow-visible');
-        }, 1000);
-      }, 500);
+        // Calculate dimensions to make it ONE continuous page
+        const pdfWidth = canvas.width / 2;
+        const pdfHeight = canvas.height / 2;
+        
+        // Initialize jsPDF with custom dynamic page dimensions
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'pt', [pdfWidth, pdfHeight]);
+        
+        // Add the snapshot to the PDF and trigger download
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+        pdf.save(`${epk.name.replace(/\s+/g, '_')}_EPK.pdf`);
+        
+      } catch (err) {
+        console.error("PDF generation failed: ", err);
+        alert("Failed to generate PDF. Make sure your image links allow external access (CORS).");
+      } finally {
+        // Restore layout bindings exactly as they were
+        body.classList.add('h-screen', 'overflow-hidden', 'flex');
+        body.classList.remove('block', 'h-auto', 'overflow-visible');
+        sidebar.style.display = 'flex';
+        preview.classList.add('flex-1', 'overflow-y-auto');
+        preview.classList.remove('block', 'h-auto', 'overflow-visible');
+        
+        btn.innerText = originalText;
+        btn.disabled = false;
+      }
     });
 
     // Initialize App
