@@ -576,11 +576,11 @@
        let containerClass = '', headerClass = '', itemClass = '', techCorners = '', glassDecor = '';
 
        if (epk.theme === 'blood-brutalism') {
-          containerClass = 'border-4 border-current p-8 brutalist-shadow bg-black/50 relative';
+          containerClass = 'border-4 border-current p-8 brutalist-shadow bg-black/50 relative w-full mx-auto';
           headerClass = 'text-6xl mb-8 border-b-4 border-current pb-2';
           itemClass = 'border-4 border-current p-4 brutalist-shadow bg-white text-black hover:-translate-x-1 hover:translate-y-1 transition-transform mb-4';
        } else if (epk.theme === 'obsidian-tech') {
-          containerClass = 'border border-gray-800 bg-[#050505] p-8 relative shadow-[0_0_20px_rgba(0,0,0,0.8)]';
+          containerClass = 'border border-gray-800 bg-[#050505] p-8 relative shadow-[0_0_20px_rgba(0,0,0,0.8)] w-full mx-auto';
           headerClass = 'text-3xl mb-6 border-l-4 pl-4 border-current font-mono tracking-widest';
           itemClass = 'border border-gray-800 bg-black p-4 font-mono hover:border-current transition-colors mb-3';
           techCorners = `
@@ -590,13 +590,13 @@
              <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-gray-800"></div>
           `;
        } else if (epk.theme.includes('glass')) {
-          containerClass = 'bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden';
+          containerClass = 'bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden w-full mx-auto';
           headerClass = 'text-4xl mb-6 opacity-90 tracking-wide';
           itemClass = 'bg-white/5 border border-white/10 rounded-2xl p-4 hover:bg-white/10 transition-colors mb-3';
           glassDecor = `<div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>`;
        } else {
           // festival-club
-          containerClass = 'relative w-full';
+          containerClass = 'relative w-full mx-auto';
           headerClass = 'text-4xl mb-6 border-b-4 pb-2 inline-block tracking-wider';
           itemClass = 'border-b border-gray-700/30 pb-3 mb-4 hover:pl-2 transition-all';
        }
@@ -751,7 +751,7 @@
       if (epk.theme === 'blood-brutalism') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full border-4 border-current p-6 md:p-8 brutalist-shadow bg-black/50 text-center space-y-4 prevent-break">
+            <div class="w-full mx-auto border-4 border-current p-6 md:p-8 brutalist-shadow bg-black/50 text-center space-y-4 prevent-break">
                <h2 class="theme-font text-5xl font-black uppercase">${title}</h2>
                <div class="flex gap-6 justify-center flex-wrap">
                  ${safeSocialLinks.map(link => `
@@ -769,7 +769,7 @@
       } else if (epk.theme === 'festival-club') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full p-6 md:p-8 text-center relative overflow-hidden shadow-2xl prevent-break" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
+            <div class="w-full mx-auto p-6 md:p-8 text-center relative overflow-hidden shadow-2xl prevent-break" style="background-color: var(--secondary-color); border: 8px solid var(--text-color);">
                <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle, var(--text-color) 3px, transparent 3px); background-size: 20px 20px;"></div>
                <h2 class="theme-font text-5xl md:text-6xl font-black uppercase relative z-10 mb-5 tracking-wide" style="color: var(--text-color);">${title}</h2>
                <div class="flex flex-wrap gap-4 justify-center relative z-10 mb-8">
@@ -789,7 +789,7 @@
       } else if (epk.theme === 'obsidian-tech') {
         return `
           <section class="page-break relative z-30">
-            <div class="w-full border border-gray-800 bg-[#050505] p-6 md:p-8 text-center space-y-5 shadow-[0_0_20px_rgba(0,0,0,0.8)] prevent-break" style="color: var(--accent-color)">
+            <div class="w-full mx-auto border border-gray-800 bg-[#050505] p-6 md:p-8 text-center space-y-5 shadow-[0_0_20px_rgba(0,0,0,0.8)] prevent-break" style="color: var(--accent-color)">
                <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-current"></div>
                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-current"></div>
                <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-gray-800"></div>
@@ -814,7 +814,7 @@
       } else {
         return `
           <section class="page-break relative z-30">
-            <div class="bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden text-center prevent-break" style="color: var(--text-color)">
+            <div class="w-full mx-auto bg-black/20 backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden text-center prevent-break" style="color: var(--text-color)">
                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-[50px] opacity-20 pointer-events-none" style="background: var(--accent-color)"></div>
                <h2 class="theme-font text-4xl mb-6 opacity-90 tracking-wide uppercase">${title}</h2>
                <div class="flex gap-6 justify-center flex-wrap mb-6">
