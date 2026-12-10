@@ -512,7 +512,6 @@
                </div>
                <div class="w-[52%] h-full relative border-[6px] print:border-4 shadow-2xl bg-black overflow-hidden -ml-6 print:-ml-5" style="border-color: var(--text-color); clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);">
                   <img src="${hero2}" class="w-full h-full object-cover absolute inset-0 scale-110" onerror="this.style.display='none'"/>
-                  <div class="absolute inset-0 mix-blend-overlay opacity-50 pointer-events-none scale-110" style="background-color: var(--secondary-color);"></div>
                </div>
             </div>
           </div>
@@ -682,7 +681,7 @@
             <span class="font-bold mr-2.5" style="color: ${epk.theme === 'blood-brutalism' ? 'black' : 'var(--accent-color)'}">${epk.theme === 'obsidian-tech' ? '>' : '•'}</span>
             <strong class="mr-2">${show.venue || 'Venue'}</strong> <span class="hidden md:inline print:inline mr-2 opacity-50">-</span> <span class="${epk.theme === 'blood-brutalism' ? '' : 'opacity-80'}">${show.location || ''}</span>
           </div>
-          ${show.date ? `<span class="text-xs print:text-[11px] font-bold px-2.5 py-0.5 ${epk.theme === 'blood-brutalism' ? 'bg-black text-white' : epk.theme === 'obsidian-tech' ? 'border border-current opacity-60' : 'rounded-full border border-current opacity-75'}">${show.date}</span>` : ''}
+          ${show.date ? `<span class="text-xs print:text-[11px] font-bold px-2.5 py-0.5 ${epk.theme === 'blood-brutalism' ? 'bg-black text-white' : epk.theme === 'obsidian-tech' ? 'border border-current opacity-60' : epk.theme === 'festival-club' ? 'rounded-full bg-black text-white border border-current' : 'rounded-full border border-current opacity-75'}">${show.date}</span>` : ''}
         </li>
       `).join('');
 
